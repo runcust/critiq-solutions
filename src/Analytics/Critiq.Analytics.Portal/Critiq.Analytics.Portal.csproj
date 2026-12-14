@@ -17,6 +17,10 @@
     <ProjectReference Include="..\..\Shared\Critiq.Shared\Critiq.Shared.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Local-only settings (SQLite, seed login) never go to a server. -->
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Critiq.Analytics.Tests" />
   </ItemGroup>
 </Project>
