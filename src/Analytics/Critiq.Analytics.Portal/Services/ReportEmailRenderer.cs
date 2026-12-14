@@ -14,8 +14,8 @@ namespace Critiq.Analytics.Portal.Services;
 public static class ReportEmailRenderer
 {
     // Brand tokens (keep in step with /branding/tokens.css).
-    private const string Navy = "#14213D";
-    private const string Amber = "#FCA311";
+    private const string Navy = "#0E1B33";
+    private const string Amber = "#F5A524";
     private const string Ink = "#1F2937";
     private const string Muted = "#6B7280";
     private const string Line = "#E5E7EB";

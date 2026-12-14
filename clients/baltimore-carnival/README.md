@@ -10,10 +10,10 @@
 
 ## 1. Add tracking to the site
 
-The carnival site is a custom ASP.NET web application. Use option A for ASP.NET Core
-(.NET 6 and later) or option B for ASP.NET MVC / Web Forms on .NET Framework.
+The carnival site is a custom ASP.NET Core application, so use the tag helper (A).
+Option B is kept for future clients on .NET Framework or non-.NET sites.
 
-### A. ASP.NET Core: tag helper
+### A. ASP.NET Core: tag helper (use this for the carnival site)
 
 1. Reference the `Critiq.Analytics.Tracking` project (or the package once it's published to a feed):
    ```xml
@@ -34,7 +34,7 @@ The carnival site is a custom ASP.NET web application. Use option A for ASP.NET 
 5. `_Layout.cshtml`, just before `</head>`: `<critiq-analytics />`
    (with a Content-Security-Policy nonce: `<critiq-analytics nonce="@nonce" />`).
 
-### B. .NET Framework (MVC 5 / Web Forms): plain snippet
+### B. Other sites (.NET Framework, static HTML, CMS): plain snippet
 
 Paste this before `</head>` in `_Layout.cshtml` or the master page, with the real site ID,
 and copy [`critiq-track.js`](../../src/Analytics/Critiq.Analytics.Tracking/wwwroot/critiq-track.js) to `/Scripts/`:

@@ -1,8 +1,8 @@
 /* CRITIQ Insights portal styles. Brand tokens mirror /branding/tokens.css. */
 :root {
-  --navy: #14213D; --navy-700: #1E2F55; --amber: #FCA311; --amber-600: #E08E00;
+  --navy: #0E1B33; --navy-700: #1B2C4F; --amber: #F5A524; --amber-600: #D98B0F;
   --ink: #1F2937; --muted: #6B7280; --line: #E5E7EB; --surface: #fff; --canvas: #F3F4F6;
-  --up: #12805C; --down: #C0362C; --chart: #2B59C3;
+  --up: #12805C; --down: #C0362C; --chart: #2E6BE6;
   --radius: 10px;
   --font: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
 }
@@ -18,10 +18,9 @@ h2 { font-size: 1.1rem; margin: 0 0 .75rem; color: var(--navy); }
 /* Shell */
 .shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
 .sidebar { background: var(--navy); color: #CBD5E1; padding: 20px 16px; display: flex; flex-direction: column; gap: 24px; }
-.brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
-.brand img { width: 36px; height: 36px; }
-.brand strong { display: block; letter-spacing: 3px; font-size: 15px; }
-.brand span { display: block; color: var(--amber); font-size: 11px; letter-spacing: 3px; }
+.brand { display: flex; flex-direction: column; gap: 2px; color: #fff; text-decoration: none; }
+.brand img { width: 150px; height: auto; display: block; }
+.brand span { color: var(--amber); font-size: 11px; font-weight: 600; letter-spacing: 4px; text-transform: uppercase; padding-left: 70px; margin-top: -4px; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav a { color: #CBD5E1; text-decoration: none; padding: 8px 12px; border-radius: 8px; }
 .nav a:hover { background: var(--navy-700); color: #fff; }

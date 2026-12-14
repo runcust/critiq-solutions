@@ -24,10 +24,10 @@ class CritiqTheme extends Plugin
 
     public function configureThemeVariables(Plugin\ThemeStyles $vars): void
     {
-        $navy = '#14213D';
-        $navy700 = '#1E2F55';
-        $amber = '#FCA311';
-        $chart = '#2B59C3';
+        $navy = '#0E1B33';
+        $navy700 = '#1B2C4F';
+        $amber = '#F5A524';
+        $chart = '#2E6BE6';
 
         $vars->fontFamilyBase = '"Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif';
         $vars->colorBrand = [$navy, $amber];
@@ -39,9 +39,9 @@ class CritiqTheme extends Plugin
 
         $vars->colorBackgroundBase = ['#F3F4F6', '#0E1729'];
         $vars->colorBackgroundContrast = ['#ffffff', '#16223B'];
-        $vars->colorBackgroundBrandTinyContrast = ['#FFF8EB', '#1A2740'];
-        $vars->colorBackgroundBrandLowContrast = ['#FFEFD0', '#1E2F55'];
-        $vars->colorBorderBrand = ['#FDD58A', '#3A4A6E'];
+        $vars->colorBackgroundBrandTinyContrast = ['#FFF8EC', '#1A2740'];
+        $vars->colorBackgroundBrandLowContrast = ['#FDEFD3', '#1B2C4F'];
+        $vars->colorBorderBrand = ['#FAD48F', '#3A4A6E'];
 
         $vars->colorHeaderBackground = [$navy, '#0B1424'];
         $vars->colorHeaderText = ['#ffffff', '#E5E7EB'];
