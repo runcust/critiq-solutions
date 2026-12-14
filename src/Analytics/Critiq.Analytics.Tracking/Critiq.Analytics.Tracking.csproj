@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!--
+    Drop-in tracking for client sites built on ASP.NET Core:
+    a <critiq-analytics /> tag helper and critiq-analytics.js (CSP-safe loader + click events).
+  -->
+  <PropertyGroup>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <PackageId>Critiq.Analytics.Tracking</PackageId>
+    <Description>Cookieless Matomo tracking tag helper and event-tracking script for Critiq Solutions client sites.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Critiq.Analytics.Tests" />
+  </ItemGroup>
+</Project>

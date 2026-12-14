@@ -1,0 +1,13 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Something went wrong";
+}
+<div class="card">
+    <h1>Something went wrong</h1>
+    <p>The error has been logged. Try again, and if it keeps happening, send the reference below to the Critiq team.</p>
+    @if (Model.ShowRequestId)
+    {
+        <p class="muted small">Reference: <code>@Model.RequestId</code></p>
+    }
+</div>

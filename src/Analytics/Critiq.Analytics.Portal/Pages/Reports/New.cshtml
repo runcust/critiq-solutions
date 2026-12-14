@@ -1,0 +1,31 @@
+@page
+@model Critiq.Analytics.Portal.Pages.Reports.NewModel
+@{
+    ViewData["Title"] = "New client report";
+}
+<div class="page-head">
+    <div>
+        <h1>New client report</h1>
+        <div class="muted">The numbers are copied from Matomo now and stay fixed while you write and review.</div>
+    </div>
+</div>
+<form method="post" class="card" style="max-width:640px">
+    <div asp-validation-summary="ModelOnly" class="validation"></div>
+    <div class="field">
+        <label for="site">Client site</label>
+        <select id="site" name="site">
+            @foreach (var s in Model.Sites)
+            {
+                <option value="@s.Id" selected="@(s.Id == Model.Site)">@s.ClientName · @s.Name</option>
+            }
+        </select>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+        <div class="field"><label for="from">From</label><input id="from" type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" /></div>
+        <div class="field"><label for="to">To</label><input id="to" type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" /></div>
+    </div>
+    <div class="actions">
+        <button class="btn" type="submit">Create draft</button>
+        <a class="btn ghost" asp-page="Index">Cancel</a>
+    </div>
+</form>

@@ -1,0 +1,13 @@
+@page "{id:int}"
+@model Critiq.Analytics.Portal.Pages.Reports.PreviewModel
+@{
+    ViewData["Title"] = "Preview: " + Model.Report.Title;
+}
+<div class="page-head">
+    <div>
+        <h1>Client email preview</h1>
+        <div class="muted">Subject: @ReportEmailRenderer.Subject(Model.Report) · To: @(Model.Report.ClientSite?.ReportRecipients is { Length: > 0 } to ? to : "no recipients set")</div>
+    </div>
+    <a class="btn ghost" asp-page="Edit" asp-route-id="@Model.Report.Id">Back to the report</a>
+</div>
+<iframe class="preview-frame" title="Email preview" sandbox src="@Url.Page("Preview", "Email", new { id = Model.Report.Id })"></iframe>

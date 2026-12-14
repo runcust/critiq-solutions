@@ -1,0 +1,23 @@
+/*
+ * Critiq Solutions design tokens.
+ * Single source of truth for brand colors and type across all apps
+ * (Insights portal, Matomo theme, report emails, critiqsolutions.com, nopCommerce theme).
+ * Brand v1 (December 2026). If you change a value, update the copies listed in branding/README.md.
+ */
+:root {
+  --critiq-navy: #0E1B33;       /* Critiq Navy: primary. Headers, nav, headings, buttons */
+  --critiq-navy-700: #1B2C4F;
+  --critiq-amber: #F5A524;      /* Insight Amber: accent. Never as text on white (2:1) */
+  --critiq-amber-600: #D98B0F;
+  --critiq-ink: #1F2937;        /* body text */
+  --critiq-muted: #6B7280;      /* secondary text */
+  --critiq-line: #E5E7EB;       /* borders, dividers */
+  --critiq-surface: #FFFFFF;
+  --critiq-canvas: #F3F4F6;     /* page background */
+  --critiq-up: #12805C;         /* positive change */
+  --critiq-down: #C0362C;       /* negative change */
+  --critiq-chart: #2E6BE6;      /* Signal Blue: links and data series */
+
+  --critiq-font: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --critiq-radius: 10px;
+}

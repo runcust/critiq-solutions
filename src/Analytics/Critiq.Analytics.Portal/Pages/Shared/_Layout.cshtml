@@ -1,0 +1,62 @@
+@inject Microsoft.Extensions.Options.IOptions<Critiq.Analytics.Matomo.MatomoOptions> MatomoOptions
+@{
+    var path = Context.Request.Path.Value ?? "/";
+    string Active(string prefix) => (prefix == "/" ? path == "/" : path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] · Critiq Insights</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/insights.css" asp-append-version="true" />
+</head>
+<body>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="shell">
+        <aside class="sidebar">
+            <a class="brand" href="/" aria-label="Critiq Insights home">
+                <img src="~/img/critiq-logo-reversed.svg" alt="Critiq" />
+                <span>Insights</span>
+            </a>
+            <nav class="nav">
+                <a class="@Active("/")" href="/">Dashboard</a>
+                <a class="@Active("/Reports")" asp-page="/Reports/Index">Client reports</a>
+                <a class="@Active("/Sites")" asp-page="/Sites/Index">Client sites</a>
+                @if (User.IsInRole(Roles.Admin))
+                {
+                    <a class="@Active("/Admin")" asp-page="/Admin/Users">Team</a>
+                }
+            </nav>
+            <div class="me">
+                <div>@User.Identity!.Name</div>
+                <form method="post" asp-page="/Account/Logout"><button type="submit">Sign out</button></form>
+            </div>
+        </aside>
+        <main>
+            @if (MatomoOptions.Value.UseSampleData)
+            {
+                <div class="notice info" role="status">Sample data mode: numbers are made up and no Matomo server is used. Set <code>Matomo:UseSampleData</code> to false to use real data.</div>
+            }
+            @if (TempData["Message"] is string message)
+            {
+                <div class="notice ok" role="status">@message</div>
+            }
+            @if (TempData["Error"] is string error)
+            {
+                <div class="notice error" role="alert">@error</div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+}
+else
+{
+    @RenderBody()
+}
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

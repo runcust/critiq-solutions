@@ -1,0 +1,100 @@
+@page "{id:int}"
+@model Critiq.Analytics.Portal.Pages.Reports.EditModel
+@{
+    var r = Model.Report;
+    ViewData["Title"] = r.Title;
+    var editable = ReportWorkflowService.CanEdit(r.Status);
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var statusLabel = r.Status == ReportStatus.InReview ? "In review" : r.Status.ToString();
+}
+<div class="page-head">
+    <div>
+        <h1>@r.Title</h1>
+        <div class="muted">@r.ClientSite?.ClientName · @(new DateRange(r.PeriodStart, r.PeriodEnd)) · <span class="badge @r.Status">@statusLabel</span></div>
+    </div>
+    <a class="btn ghost" asp-page="Preview" asp-route-id="@r.Id">Preview client email</a>
+</div>
+
+<div class="editor">
+    <form method="post" class="card" id="narrative">
+        <div asp-validation-summary="All" class="validation"></div>
+        <fieldset @(editable ? "" : "disabled") style="border:0;padding:0;margin:0">
+            <div class="field">
+                <label asp-for="Input.Title"></label>
+                <input asp-for="Input.Title" />
+            </div>
+            <div class="field">
+                <label asp-for="Input.Summary"></label>
+                <textarea asp-for="Input.Summary" rows="5" placeholder="Two or three sentences on how the site did this period and why."></textarea>
+                <div class="hint">Required before review. Blank lines start new paragraphs; lines starting with "- " become bullets.</div>
+            </div>
+            <div class="field">
+                <label asp-for="Input.Highlights"></label>
+                <textarea asp-for="Input.Highlights" rows="5" placeholder="- Ticket clicks up 40% after the lineup announcement"></textarea>
+            </div>
+            <div class="field">
+                <label asp-for="Input.Recommendations"></label>
+                <textarea asp-for="Input.Recommendations" rows="5" placeholder="- Move the Donate button above the fold on mobile"></textarea>
+            </div>
+            <div class="field">
+                <label asp-for="Input.InternalNotes"></label>
+                <textarea asp-for="Input.InternalNotes" rows="3"></textarea>
+                <div class="hint">Only the Critiq team sees these. They're never sent to the client.</div>
+            </div>
+        </fieldset>
+        <div class="actions">
+            @if (editable)
+            {
+                <button class="btn ghost" type="submit" asp-page-handler="Save" asp-route-id="@r.Id">Save</button>
+            }
+            @if (r.Status == ReportStatus.Draft)
+            {
+                <button class="btn ghost" type="submit" asp-page-handler="Refresh" asp-route-id="@r.Id">Save and refresh numbers</button>
+                <button class="btn" type="submit" asp-page-handler="Submit" asp-route-id="@r.Id">Submit for review</button>
+            }
+            @if (ReportWorkflowService.CanApprove(r.Status) && isAdmin)
+            {
+                <button class="btn" type="submit" asp-page-handler="Approve" asp-route-id="@r.Id">Approve</button>
+            }
+        </div>
+    </form>
+
+    <aside class="grid">
+        @if (ReportWorkflowService.CanSend(r.Status))
+        {
+            <form method="post" class="card" asp-page-handler="Send" asp-route-id="@r.Id">
+                <h2>Send to client</h2>
+                <p class="small">Goes to: <strong>@(r.ClientSite?.RecipientList().Count > 0 ? string.Join(", ", r.ClientSite!.RecipientList()) : "no recipients set")</strong></p>
+                <button class="btn accent" type="submit">Send report now</button>
+            </form>
+        }
+        @if (ReportWorkflowService.CanReturn(r.Status))
+        {
+            <form method="post" class="card" asp-page-handler="Return" asp-route-id="@r.Id">
+                <h2>Needs changes?</h2>
+                <div class="field"><label for="Comment">Comment for the author</label><textarea id="Comment" name="Comment" rows="3"></textarea></div>
+                <button class="btn danger" type="submit">Return to draft</button>
+            </form>
+        }
+        @if (r.Status == ReportStatus.Sent)
+        {
+            <div class="card"><h2>Sent</h2><p class="small">@(r.SentAt is { } sentAt ? Clock.ToLocal(sentAt).ToString("MMM d, yyyy h:mm tt") : "") to @r.SentTo</p></div>
+        }
+        <div class="card">
+            <h2>Activity</h2>
+            <ul class="timeline">
+                @foreach (var a in r.Activity.OrderByDescending(a => a.Id))
+                {
+                    <li><strong>@a.Action</strong> by @a.User<br /><span class="muted">@Clock.ToLocal(a.At).ToString("MMM d, h:mm tt")</span>@if (!string.IsNullOrEmpty(a.Comment)) {<br />@a.Comment}</li>
+                }
+            </ul>
+        </div>
+    </aside>
+</div>
+
+@if (Model.Snapshot is not null)
+{
+    <h2 style="margin-top:28px">Numbers in this report</h2>
+    <p class="muted small">Copied from Matomo @Clock.ToLocal(Model.Snapshot.RetrievedAt).ToString("MMM d, h:mm tt").</p>
+    <partial name="_Snapshot" model="Model.Snapshot" />
+}

@@ -1,0 +1,57 @@
+@model AnalyticsSnapshot
+@{
+    var cur = Model.Summary;
+    var prev = Model.PreviousSummary;
+    var kpis = new (string Label, string Value, double? Change, bool LowerIsBetter)[]
+    {
+        ("Visits", Format.Number(cur.Visits), AnalyticsSnapshot.Change(cur.Visits, prev.Visits), false),
+        ("Unique visitors", Format.Number(cur.UniqueVisitors), cur.UniqueVisitors is null || prev.UniqueVisitors is null ? null : AnalyticsSnapshot.Change(cur.UniqueVisitors.Value, prev.UniqueVisitors.Value), false),
+        ("Pageviews", Format.Number(cur.Pageviews), AnalyticsSnapshot.Change(cur.Pageviews, prev.Pageviews), false),
+        ("Avg. visit", Format.Duration(cur.AvgSecondsOnSite), AnalyticsSnapshot.Change(cur.AvgSecondsOnSite, prev.AvgSecondsOnSite), false),
+        ("Bounce rate", Format.Percent(cur.BounceRatePercent), AnalyticsSnapshot.Change(cur.BounceRatePercent, prev.BounceRatePercent), true),
+    };
+}
+<section class="grid kpis" aria-label="Key numbers">
+    @foreach (var k in kpis)
+    {
+        var css = k.Change is null or 0 ? "flat" : (k.LowerIsBetter ? k.Change < 0 : k.Change > 0) ? "up" : "down";
+        <div class="card kpi">
+            <div class="label">@k.Label</div>
+            <div class="value">@k.Value</div>
+            <div class="change @css">@(Format.Change(k.Change) is { } c ? $"{c} vs previous period" : "No earlier data")</div>
+        </div>
+    }
+</section>
+
+<section class="card">
+    <h2>Visits per day</h2>
+    @Html.Raw(SvgLineChart.Render(Model.DailyVisits))
+</section>
+
+<div class="grid two">
+    <section class="card">
+        <h2>Goals</h2>
+        @if (Model.Goals.Count == 0)
+        {
+            <p class="muted">No goals are set up for this site in Matomo yet. See the client onboarding guide.</p>
+        }
+        else
+        {
+            <table class="rows">
+                <thead><tr><th>Goal</th><th class="num">Conversions</th><th class="num">Rate</th></tr></thead>
+                <tbody>
+                @foreach (var g in Model.Goals)
+                {
+                    <tr><td class="label">@g.Name</td><td class="num">@Format.Number(g.Conversions)</td><td class="num">@Format.Percent(g.ConversionRatePercent)</td></tr>
+                }
+                </tbody>
+            </table>
+        }
+    </section>
+    <partial name="_Rows" model="@(new RowsView("Key clicks (events)", "Category", "Events", Model.EventCategories))" />
+    <partial name="_Rows" model="@(new RowsView("Channels", "Channel", "Visits", Model.Channels, UseVisits: true))" />
+    <partial name="_Rows" model="@(new RowsView("Top referrers", "Source", "Visits", Model.Referrers, UseVisits: true))" />
+    <partial name="_Rows" model="@(new RowsView("Most viewed pages", "Page", "Views", Model.TopPages))" />
+    <partial name="_Rows" model="@(new RowsView("Event actions", "Action", "Events", Model.EventActions))" />
+    <partial name="_Rows" model="@(new RowsView("Devices", "Device", "Visits", Model.DeviceTypes, UseVisits: true))" />
+</div>

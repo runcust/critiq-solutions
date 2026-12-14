@@ -1,0 +1,19 @@
+{
+    "name": "CritiqTheme",
+    "description": "Critiq Solutions brand theme for Matomo (CRITIQ Insights).",
+    "version": "1.0.0",
+    "theme": true,
+    "stylesheet": "stylesheets/theme.less",
+    "require": {
+        "matomo": ">=6.0.0-b1,<7.0.0-b1"
+    },
+    "license": "GPL v3+",
+    "keywords": ["theme", "critiq"],
+    "homepage": "https://critiqsolutions.com",
+    "authors": [
+        {
+            "name": "Critiq Solutions",
+            "homepage": "https://critiqsolutions.com"
+        }
+    ]
+}

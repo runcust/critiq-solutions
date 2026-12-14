@@ -1,0 +1,58 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+<div class="page-head">
+    <div>
+        <h1>@(Model.Current?.Name ?? "Dashboard")</h1>
+        <div class="muted">@Model.Range@(Model.Current is null ? "" : $" · {Model.Current.ClientName}")</div>
+    </div>
+    @if (Model.Sites.Count > 0)
+    {
+        <form method="get" class="inline" aria-label="Dashboard filters">
+            <div>
+                <label for="site">Site</label>
+                <select id="site" name="site">
+                    @foreach (var s in Model.Sites)
+                    {
+                        <option value="@s.Id" selected="@(s.Id == Model.Current?.Id)">@s.Name</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="period">Period</label>
+                <select id="period" name="period">
+                    @foreach (var p in IndexModel.Periods)
+                    {
+                        <option value="@p.Key" selected="@(p.Key == Model.Period)">@p.Label</option>
+                    }
+                </select>
+            </div>
+            <div><label for="from">From</label><input id="from" type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" /></div>
+            <div><label for="to">To</label><input id="to" type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" /></div>
+            <button class="btn" type="submit">Show</button>
+        </form>
+    }
+</div>
+
+@if (Model.Current is null)
+{
+    <div class="card">
+        <h2>No client sites yet</h2>
+        <p>Add the site in Matomo first, then link it here with its Matomo site ID.</p>
+        <a class="btn" asp-page="/Sites/Edit">Add a client site</a>
+    </div>
+}
+else if (Model.Error is not null)
+{
+    <div class="notice error" role="alert"><strong>Couldn't load analytics.</strong> @Model.Error</div>
+}
+else if (Model.Snapshot is not null)
+{
+    <partial name="_Snapshot" model="Model.Snapshot" />
+    <p class="muted small" style="margin-top:16px">
+        Data from Matomo, retrieved @Clock.ToLocal(Model.Snapshot.RetrievedAt).ToString("MMM d, h:mm tt").
+        <a asp-page="/Reports/New" asp-route-site="@Model.Current.Id" asp-route-from="@Model.Range.Start.ToString("yyyy-MM-dd")" asp-route-to="@Model.Range.End.ToString("yyyy-MM-dd")">Start a client report for this period</a>
+    </p>
+}

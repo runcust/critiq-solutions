@@ -1,0 +1,44 @@
+@page
+@model Critiq.Analytics.Portal.Pages.Reports.IndexModel
+@{
+    ViewData["Title"] = "Client reports";
+    string Label(ReportStatus s) => s == ReportStatus.InReview ? "In review" : s.ToString();
+}
+<div class="page-head">
+    <div>
+        <h1>Client reports</h1>
+        <div class="muted">Draft, review and approve before anything reaches a client.</div>
+    </div>
+    <a class="btn accent" asp-page="New">New report</a>
+</div>
+<div class="actions" style="margin-bottom:12px">
+    <a class="btn @(Model.Status is null ? "" : "ghost")" asp-page="Index">All</a>
+    @foreach (var s in Enum.GetValues<ReportStatus>())
+    {
+        <a class="btn @(Model.Status == s ? "" : "ghost")" asp-page="Index" asp-route-status="@s">@Label(s) (@Model.Counts.GetValueOrDefault(s))</a>
+    }
+</div>
+<div class="card">
+    @if (Model.Reports.Count == 0)
+    {
+        <p class="muted">No reports here yet.</p>
+    }
+    else
+    {
+        <table class="rows">
+            <thead><tr><th>Report</th><th>Client</th><th>Period</th><th>Status</th><th>Last change</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Reports)
+            {
+                <tr>
+                    <td><a asp-page="Edit" asp-route-id="@r.Id">@r.Title</a></td>
+                    <td>@r.ClientSite?.ClientName</td>
+                    <td class="small">@(new DateRange(r.PeriodStart, r.PeriodEnd))</td>
+                    <td><span class="badge @r.Status">@Label(r.Status)</span></td>
+                    <td class="small muted">@(Clock.ToLocal(r.UpdatedAt ?? r.CreatedAt).ToString("MMM d, h:mm tt")) by @(r.UpdatedBy ?? r.CreatedBy)</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</div>

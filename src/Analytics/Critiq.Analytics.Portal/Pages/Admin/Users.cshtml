@@ -1,0 +1,44 @@
+@page
+@model Critiq.Analytics.Portal.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "Team";
+}
+<div class="page-head">
+    <div>
+        <h1>Team</h1>
+        <div class="muted">Critiq staff who can use Insights. Analysts write reports; admins also approve and send them.</div>
+    </div>
+</div>
+<div class="grid two" style="margin-top:0">
+    <section class="card">
+        <h2>Members</h2>
+        <table class="rows">
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var (u, isAdmin) in Model.Team)
+            {
+                var disabled = u.LockoutEnd > DateTimeOffset.UtcNow;
+                <tr>
+                    <td>@u.DisplayName</td>
+                    <td>@u.Email</td>
+                    <td>@(isAdmin ? "Admin" : "Analyst")@(disabled ? " (disabled)" : "")</td>
+                    <td class="num">
+                        <form method="post" asp-page-handler="ToggleLock" asp-route-id="@u.Id">
+                            <button class="btn ghost" type="submit">@(disabled ? "Enable" : "Disable")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </section>
+    <form method="post" asp-page-handler="Create" class="card">
+        <h2>Add a team member</h2>
+        <div asp-validation-summary="All" class="validation"></div>
+        <div class="field"><label asp-for="Input.DisplayName"></label><input asp-for="Input.DisplayName" /></div>
+        <div class="field"><label asp-for="Input.Email"></label><input asp-for="Input.Email" /></div>
+        <div class="field"><label asp-for="Input.Password"></label><input asp-for="Input.Password" autocomplete="new-password" /><div class="hint">At least 12 characters.</div></div>
+        <div class="field"><label class="check"><input asp-for="Input.IsAdmin" /> Admin (can approve reports and manage sites and the team)</label></div>
+        <button class="btn" type="submit">Add</button>
+    </form>
+</div>
