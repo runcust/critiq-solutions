@@ -77,12 +77,18 @@ Email__SmtpHost=mail.critiqsolutions.com
 Email__UserName=reports@critiqsolutions.com
 Email__Password=...
 Seed__AdminEmail=you@critiqsolutions.com
-Seed__AdminPassword=first-run-only
+Seed__AdminPassword=at-least-12-characters
 ```
+
+`Seed__AdminPassword` must be at least 12 characters, or the app stops at startup.
 
 For **dev**, use the connection string for `db_a99149_insightsdev`, the same `Matomo__TokenAuth`,
 and the two `Seed__` lines. Don't add SMTP settings to dev: without them, emails stay on the server. After the first successful start, sign in and remove the
 `Seed__` lines (they're only used when the database has no users).
+
+If the site shows **HTTP Error 500.30** or **502.5** after a deploy, run **Actions → Deploy Insights →
+Run workflow** with **stdout logging** ticked, load the site once, then read the newest file in
+`App_Data/logs` with the SmarterASP File Manager. Run the workflow again without it once fixed.
 
 To change a setting, edit the secret and re-run the latest deploy (**Actions → Deploy Insights →
 Run workflow**). Settings changed by hand in the server's `web.config` are overwritten by the next deploy.

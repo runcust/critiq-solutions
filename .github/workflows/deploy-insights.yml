@@ -24,6 +24,10 @@ on:
         type: choice
         options: [dev, production]
         default: dev
+      stdout-log:
+        description: Turn on stdout logging (App_Data\logs) to diagnose a site that won't start
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -65,6 +69,7 @@ jobs:
       aspnetcore-environment: Staging
       artifact: insights-site
       health-path: /Account/Login
+      stdout-log: ${{ inputs.stdout-log == true }}
     secrets: inherit
 
   production:
@@ -80,4 +85,5 @@ jobs:
       aspnetcore-environment: Production
       artifact: insights-site
       health-path: /Account/Login
+      stdout-log: ${{ inputs.stdout-log == true }}
     secrets: inherit
