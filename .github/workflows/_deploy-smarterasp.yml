@@ -1,0 +1,204 @@
+# Reusable: deploys a published ASP.NET Core artifact to a SmarterASP.NET site with Web Deploy.
+# Called by the per-app workflows (deploy-insights.yml now; the website, API and Identity later)
+# with `secrets: inherit`, so this job reads the secrets of the GitHub environment it deploys to.
+#
+# Each GitHub environment (dev, production) needs, per app (<PREFIX> is e.g. INSIGHTS):
+#   secrets   <PREFIX>_WEBDEPLOY_SERVER    e.g. win8040.site4now.net (SmarterASP control panel > Web Deploy)
+#             <PREFIX>_WEBDEPLOY_SITE      the site name from the same page, e.g. youraccount-001-site2
+#             <PREFIX>_WEBDEPLOY_USERNAME
+#             <PREFIX>_WEBDEPLOY_PASSWORD
+#             <PREFIX>_APP_SETTINGS        KEY=VALUE lines written into web.config as environment variables
+#   optional FTP fallback, used when Web Deploy isn't set up or fails:
+#             <PREFIX>_FTP_SERVER, <PREFIX>_FTP_USERNAME, <PREFIX>_FTP_PASSWORD
+#   variables <PREFIX>_FTP_DIR             folder on the FTP server, e.g. /insights/ (default /)
+#   variable  <PREFIX>_URL                 public URL checked after deploy, e.g. https://insights.critiqsolutions.com
+# See deploy/smarterasp/README.md.
+name: Deploy to SmarterASP (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      prefix:
+        description: Secret and variable prefix for the app, e.g. INSIGHTS
+        type: string
+        required: true
+      environment:
+        description: GitHub environment name (dev or production)
+        type: string
+        required: true
+      aspnetcore-environment:
+        description: ASPNETCORE_ENVIRONMENT on the server (Staging or Production)
+        type: string
+        required: true
+      artifact:
+        description: Name of the uploaded publish artifact
+        type: string
+        required: true
+      health-path:
+        description: Path that must answer 200 after deploy
+        type: string
+        default: /
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars[format('{0}_URL', inputs.prefix)] }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: deploy/smarterasp/scripts
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          path: site
+
+      - name: Write server settings into web.config
+        shell: pwsh
+        env:
+          APP_SETTINGS: ${{ secrets[format('{0}_APP_SETTINGS', inputs.prefix)] }}
+          ASPNETCORE_ENV: ${{ inputs.aspnetcore-environment }}
+        run: >
+          ./deploy/smarterasp/scripts/Set-WebConfigEnvironment.ps1
+          -WebConfig site/web.config
+          -AspNetCoreEnvironment $env:ASPNETCORE_ENV
+          -Settings "$env:APP_SETTINGS"
+
+      - name: Pick the upload method
+        id: method
+        shell: pwsh
+        env:
+          WD_SERVER: ${{ secrets[format('{0}_WEBDEPLOY_SERVER', inputs.prefix)] }}
+          FTP_SERVER: ${{ secrets[format('{0}_FTP_SERVER', inputs.prefix)] }}
+        run: |
+          "webdeploy=$([bool]$env:WD_SERVER)".ToLower() >> $env:GITHUB_OUTPUT
+          "ftp=$([bool]$env:FTP_SERVER)".ToLower() >> $env:GITHUB_OUTPUT
+          if (-not $env:WD_SERVER -and -not $env:FTP_SERVER) {
+            throw "No Web Deploy or FTP secrets for ${{ inputs.prefix }} in the '${{ inputs.environment }}' environment. See deploy/smarterasp/README.md."
+          }
+
+      - name: Find or install Web Deploy
+        id: msdeploy
+        if: steps.method.outputs.webdeploy == 'true'
+        shell: pwsh
+        run: |
+          $exe = 'C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe'
+          if (-not (Test-Path $exe)) {
+            choco install webdeploy -y --no-progress | Out-Host
+          }
+          if (-not (Test-Path $exe)) { throw "msdeploy.exe not found at $exe" }
+          "exe=$exe" >> $env:GITHUB_OUTPUT
+
+      - name: Deploy with Web Deploy
+        id: webdeploy
+        if: steps.method.outputs.webdeploy == 'true'
+        # With FTP secrets present, a Web Deploy failure falls through to FTP below.
+        continue-on-error: ${{ steps.method.outputs.ftp == 'true' }}
+        shell: pwsh
+        env:
+          MSDEPLOY: ${{ steps.msdeploy.outputs.exe }}
+          WD_SERVER: ${{ secrets[format('{0}_WEBDEPLOY_SERVER', inputs.prefix)] }}
+          WD_SITE: ${{ secrets[format('{0}_WEBDEPLOY_SITE', inputs.prefix)] }}
+          WD_USER: ${{ secrets[format('{0}_WEBDEPLOY_USERNAME', inputs.prefix)] }}
+          WD_PASS: ${{ secrets[format('{0}_WEBDEPLOY_PASSWORD', inputs.prefix)] }}
+        run: |
+          foreach ($name in 'WD_SERVER', 'WD_SITE', 'WD_USER', 'WD_PASS') {
+            if (-not [Environment]::GetEnvironmentVariable($name)) { throw "Missing Web Deploy secret ($name). See deploy/smarterasp/README.md." }
+          }
+          $source = (Resolve-Path site).Path
+          $dest = "contentPath=$env:WD_SITE,computerName=https://${env:WD_SERVER}:8172/msdeploy.axd?site=$env:WD_SITE,userName=$env:WD_USER,password=$env:WD_PASS,authType=Basic"
+          $msdeployArgs = @(
+            '-verb:sync',
+            "-source:contentPath=$source",
+            "-dest:$dest",
+            '-allowUntrusted',
+            # Puts app_offline.htm up while files are swapped, so locked DLLs don't fail the deploy.
+            '-enableRule:AppOffline',
+            # App_Data holds data-protection keys and the mail pickup folder: never delete it.
+            '-skip:objectName=dirPath,absolutePath=\\App_Data$',
+            '-retryAttempts:3',
+            '-retryInterval:5000'
+          )
+          & $env:MSDEPLOY @msdeployArgs
+          if ($LASTEXITCODE -ne 0) { throw "msdeploy failed with exit code $LASTEXITCODE" }
+
+      - name: Use FTP
+        id: useftp
+        if: steps.method.outputs.ftp == 'true' && (steps.method.outputs.webdeploy != 'true' || steps.webdeploy.outcome == 'failure')
+        shell: pwsh
+        env:
+          FTP_DIR: ${{ vars[format('{0}_FTP_DIR', inputs.prefix)] }}
+        run: |
+          if ('${{ steps.webdeploy.outcome }}' -eq 'failure') { Write-Warning 'Web Deploy failed; falling back to FTP.' }
+          $dir = if ($env:FTP_DIR) { $env:FTP_DIR } else { '/' }
+          if (-not $dir.EndsWith('/')) { $dir += '/' }
+          "dir=$dir" >> $env:GITHUB_OUTPUT
+
+      - name: Take the site offline (FTP)
+        if: steps.useftp.outcome == 'success'
+        shell: pwsh
+        env:
+          FTP_SERVER: ${{ secrets[format('{0}_FTP_SERVER', inputs.prefix)] }}
+          FTP_USER: ${{ secrets[format('{0}_FTP_USERNAME', inputs.prefix)] }}
+          FTP_PASS: ${{ secrets[format('{0}_FTP_PASSWORD', inputs.prefix)] }}
+          FTP_DIR: ${{ steps.useftp.outputs.dir }}
+        run: |
+          '<!doctype html><title>Updating</title><p>Updating, back in a minute.</p>' | Set-Content -Encoding utf8 app_offline.htm
+          curl.exe --fail --silent --show-error --ssl-reqd --user "${env:FTP_USER}:${env:FTP_PASS}" -T app_offline.htm "ftp://$env:FTP_SERVER$env:FTP_DIR"
+          if ($LASTEXITCODE -ne 0) { throw "Could not upload app_offline.htm (curl exit $LASTEXITCODE)" }
+          Start-Sleep -Seconds 5   # let IIS stop the app so its DLLs unlock
+
+      - name: Upload files (FTP)
+        if: steps.useftp.outcome == 'success'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets[format('{0}_FTP_SERVER', inputs.prefix)] }}
+          username: ${{ secrets[format('{0}_FTP_USERNAME', inputs.prefix)] }}
+          password: ${{ secrets[format('{0}_FTP_PASSWORD', inputs.prefix)] }}
+          protocol: ftps
+          local-dir: ./site/
+          server-dir: ${{ steps.useftp.outputs.dir }}
+          exclude: |
+            **/App_Data/**
+            app_offline.htm
+
+      - name: Bring the site back online (FTP)
+        if: always() && steps.useftp.outcome == 'success'
+        shell: pwsh
+        env:
+          FTP_SERVER: ${{ secrets[format('{0}_FTP_SERVER', inputs.prefix)] }}
+          FTP_USER: ${{ secrets[format('{0}_FTP_USERNAME', inputs.prefix)] }}
+          FTP_PASS: ${{ secrets[format('{0}_FTP_PASSWORD', inputs.prefix)] }}
+          FTP_DIR: ${{ steps.useftp.outputs.dir }}
+        run: |
+          curl.exe --fail --silent --show-error --ssl-reqd --user "${env:FTP_USER}:${env:FTP_PASS}" -Q "DELE ${env:FTP_DIR}app_offline.htm" "ftp://$env:FTP_SERVER/"
+          if ($LASTEXITCODE -ne 0) { throw "Could not remove app_offline.htm; delete it by hand (curl exit $LASTEXITCODE)" }
+
+      - name: Fail if nothing was deployed
+        if: steps.webdeploy.outcome != 'success' && steps.useftp.outcome != 'success'
+        shell: pwsh
+        run: throw 'Web Deploy failed and no FTP fallback is configured.'
+
+      - name: Check the site responds
+        shell: pwsh
+        env:
+          BASE_URL: ${{ vars[format('{0}_URL', inputs.prefix)] }}
+          HEALTH_PATH: ${{ inputs.health-path }}
+        run: |
+          if (-not $env:BASE_URL) { Write-Warning "No URL variable set; skipping the check."; exit 0 }
+          $url = $env:BASE_URL.TrimEnd('/') + $env:HEALTH_PATH
+          # The first request after a deploy starts the app and runs database migrations.
+          for ($i = 1; $i -le 10; $i++) {
+            try {
+              $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 60 -MaximumRedirection 5
+              if ($r.StatusCode -eq 200) { Write-Host "OK: $url"; exit 0 }
+              Write-Host "Attempt ${i}: HTTP $($r.StatusCode)"
+            } catch { Write-Host "Attempt ${i}: $($_.Exception.Message)" }
+            Start-Sleep -Seconds 15
+          }
+          throw "$url did not answer 200 after deploy."

@@ -1,0 +1,83 @@
+# CRITIQ Insights portal: build once, deploy to dev automatically, production on release or by hand.
+#   push to main             -> dev (dev-insights.critiqsolutions.com)
+#   GitHub release published -> production (insights.critiqsolutions.com)
+#   Run workflow button      -> whichever environment you pick
+name: Deploy Insights
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/Analytics/**
+      - src/Shared/**
+      - Directory.*.props
+      - global.json
+      - .github/workflows/deploy-insights.yml
+      - .github/workflows/_deploy-smarterasp.yml
+      - deploy/smarterasp/scripts/**
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [dev, production]
+        default: dev
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore CritiqSolutions.slnx
+      - run: dotnet build CritiqSolutions.slnx --no-restore -c Release
+      - run: dotnet test CritiqSolutions.slnx --no-build -c Release
+      - name: Publish for IIS (win-x64, framework-dependent)
+        run: >
+          dotnet publish src/Analytics/Critiq.Analytics.Portal/Critiq.Analytics.Portal.csproj
+          -c Release -r win-x64 --self-contained false
+          -p:SourceRevisionId=${{ github.sha }}
+          -o publish/insights
+      - uses: actions/upload-artifact@v4
+        with:
+          name: insights-site
+          path: publish/insights
+          retention-days: 14
+          if-no-files-found: error
+
+  dev:
+    needs: build
+    if: >
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.environment == 'dev')
+    concurrency: { group: deploy-insights-dev, cancel-in-progress: false }
+    uses: ./.github/workflows/_deploy-smarterasp.yml
+    with:
+      prefix: INSIGHTS
+      environment: dev
+      aspnetcore-environment: Staging
+      artifact: insights-site
+      health-path: /Account/Login
+    secrets: inherit
+
+  production:
+    needs: build
+    if: >
+      github.event_name == 'release' ||
+      (github.event_name == 'workflow_dispatch' && inputs.environment == 'production')
+    concurrency: { group: deploy-insights-production, cancel-in-progress: false }
+    uses: ./.github/workflows/_deploy-smarterasp.yml
+    with:
+      prefix: INSIGHTS
+      environment: production
+      aspnetcore-environment: Production
+      artifact: insights-site
+      health-path: /Account/Login
+    secrets: inherit
