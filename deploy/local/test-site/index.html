@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carnival test page · Critiq local</title>
+  <!-- Same tracking the real site gets, pointed at the local Matomo (site ID 1). -->
+  <script>
+    var _paq = window._paq = window._paq || [];
+    _paq.push(['disableCookies']);
+    _paq.push(['trackPageView']);
+    _paq.push(['enableLinkTracking']);
+    _paq.push(['enableHeartBeatTimer']);
+    (function() {
+      var u = "http://localhost:8080/";
+      _paq.push(['setTrackerUrl', u + 'matomo.php']);
+      _paq.push(['setSiteId', '1']);
+      var d = document, g = d.createElement('script'), s = d.getElementsByTagName('script')[0];
+      g.async = true; g.src = u + 'matomo.js'; s.parentNode.insertBefore(g, s);
+    })();
+  </script>
+  <script src="/critiq-track.js" defer></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1F2937; }
+    header { background: #0E1B33; color: #fff; padding: 32px; }
+    main { padding: 32px; max-width: 720px; }
+    .btn { display: inline-block; padding: 12px 18px; border-radius: 8px; margin: 6px 8px 6px 0; text-decoration: none; font-weight: 600; border: 0; cursor: pointer; font-size: 15px; }
+    .tickets { background: #F5A524; color: #0E1B33; }
+    .donate { background: #0E1B33; color: #fff; }
+    .vendor { background: #fff; color: #0E1B33; border: 1px solid #ccc; }
+    #log { font-family: ui-monospace, monospace; font-size: 13px; background: #F3F4F6; padding: 12px; border-radius: 8px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Baltimore Carnival (test page)</h1>
+    <p>Local stand-in for baltimorecarnival.org. Every click below is sent to the local Matomo.</p>
+  </header>
+  <main>
+    <a class="btn tickets" href="#tickets" data-track-category="Tickets" data-track-action="Click" data-track-name="Home hero">Buy tickets</a>
+    <button class="btn donate" data-track-category="Donations" data-track-action="Click" data-track-name="Donate $25" data-track-value="25">Donate $25</button>
+    <a class="btn vendor" href="#vendors" data-track-category="Vendors" data-track-action="Click" data-track-name="Vendors page">Become a vendor</a>
+    <p><a href="https://example.com/" target="_blank" rel="noopener">An outbound link</a> (tracked automatically).</p>
+    <h2>What was sent</h2>
+    <div id="log">Waiting for clicks…</div>
+    <p>Then open Matomo at <a href="http://localhost:8080">localhost:8080</a> → Visitors → Real-time, or Behaviour → Events.</p>
+  </main>
+  <script>
+    // Echo each tracked click on the page so you can see what goes to Matomo.
+    var log = document.getElementById('log');
+    document.addEventListener('click', function (e) {
+      var el = e.target.closest('[data-track-category]');
+      if (!el) return;
+      var line = 'trackEvent: ' + [el.dataset.trackCategory, el.dataset.trackAction, el.dataset.trackName, el.dataset.trackValue].filter(Boolean).join(' / ');
+      log.textContent = (log.textContent.indexOf('Waiting') === 0 ? '' : log.textContent + '\n') + line;
+    });
+  </script>
+</body>
+</html>

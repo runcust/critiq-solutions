@@ -29,6 +29,21 @@ public static class DatabaseInitializer
             }
         }
 
+        // With sample data on, add a demo client so the dashboard has something to show.
+        if (configuration.GetValue<bool>("Matomo:UseSampleData") && !await db.ClientSites.AnyAsync())
+        {
+            db.ClientSites.Add(new ClientSite
+            {
+                ClientName = "Baltimore Caribbean Carnival",
+                Name = "baltimorecarnival.org (sample data)",
+                Url = "https://baltimorecarnival.org",
+                MatomoSiteId = 1,
+                ReportRecipients = "carnival-team@example.com",
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+            await db.SaveChangesAsync();
+        }
+
         var users = scope.ServiceProvider.GetRequiredService<UserManager<PortalUser>>();
         if (await users.Users.AnyAsync())
         {

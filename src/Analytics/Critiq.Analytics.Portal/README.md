@@ -15,16 +15,22 @@ Only Critiq staff sign in for now. Client logins will come through the shared Cr
 
 ## Run locally
 
-Needs the .NET 10 SDK. Development uses SQLite and writes emails to `App_Data/mail-pickup/*.eml` instead of sending them.
+Needs the .NET 10 SDK. Full walkthrough: [`docs/local-testing.md`](../../../docs/local-testing.md). Development uses sample data instead of Matomo (`Matomo:UseSampleData`), SQLite, and writes emails to `App_Data/mail-pickup/*.eml` instead of sending them.
 
 ```bash
 cd src/Analytics/Critiq.Analytics.Portal
-dotnet user-secrets set "Matomo:BaseUrl" "https://analytics.critiqsolutions.com/"
-dotnet user-secrets set "Matomo:TokenAuth" "<view-only API token>"
-dotnet run --launch-profile https
+dotnet run --launch-profile http
 ```
 
-Sign in at <https://localhost:7050> as `admin@critiqsolutions.local` / `ChangeMe-Local-Only-123`
+To use a real Matomo instead of sample data:
+
+```bash
+dotnet user-secrets set "Matomo:UseSampleData" "false"
+dotnet user-secrets set "Matomo:BaseUrl" "https://analytics.critiqsolutions.com/"
+dotnet user-secrets set "Matomo:TokenAuth" "<view-only API token>"
+```
+
+Sign in at <http://localhost:5011> as `admin@critiqsolutions.local` / `ChangeMe-Local-Only-123`
 (from `appsettings.Development.json`, local only).
 
 ## Configuration

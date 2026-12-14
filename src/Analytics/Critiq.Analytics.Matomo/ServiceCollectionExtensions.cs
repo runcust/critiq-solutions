@@ -11,7 +11,18 @@ public static class ServiceCollectionExtensions
     {
         services.AddOptions<MatomoOptions>()
             .Bind(configuration.GetSection(MatomoOptions.SectionName))
-            .ValidateDataAnnotations();
+            .ValidateDataAnnotations()
+            .Validate(o => o.UseSampleData || !string.IsNullOrWhiteSpace(o.TokenAuth), "Matomo:TokenAuth is required unless Matomo:UseSampleData is true.");
+
+        services.AddMemoryCache();
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<AnalyticsSnapshotService>();
+
+        if (configuration.GetValue<bool>($"{MatomoOptions.SectionName}:{nameof(MatomoOptions.UseSampleData)}"))
+        {
+            services.AddSingleton<IMatomoClient, SampleMatomoClient>();
+            return services;
+        }
 
         services.AddHttpClient<IMatomoClient, MatomoClient>((sp, http) =>
         {
@@ -21,9 +32,6 @@ public static class ServiceCollectionExtensions
             http.DefaultRequestHeaders.UserAgent.ParseAdd("CritiqInsights/1.0");
         });
 
-        services.AddMemoryCache();
-        services.AddSingleton(TimeProvider.System);
-        services.AddScoped<AnalyticsSnapshotService>();
         return services;
     }
 }

@@ -24,6 +24,8 @@ dotnet build CritiqSolutions.slnx
 dotnet test CritiqSolutions.slnx
 ```
 
+To try the analytics portal on your own computer, see [`docs/local-testing.md`](docs/local-testing.md).
+
 ## Getting analytics running for a client
 
 1. [Install Matomo on SmarterASP](deploy/matomo/README.md)

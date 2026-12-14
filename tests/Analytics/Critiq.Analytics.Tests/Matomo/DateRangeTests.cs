@@ -37,3 +37,22 @@ public class DateRangeTests
         Assert.Throws<ArgumentException>(() => new DateRange(new DateOnly(2026, 1, 2), new DateOnly(2026, 1, 1)));
     }
 }
+
+public class SampleDataTests
+{
+    [Fact]
+    public async Task Sample_client_is_repeatable_and_fills_every_day()
+    {
+        var client = new Critiq.Analytics.Matomo.SampleMatomoClient();
+        var range = new DateRange(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30));
+
+        var first = await client.GetVisitsSummaryAsync(1, range);
+        var second = await client.GetVisitsSummaryAsync(1, range);
+        var series = await client.GetDailyVisitsAsync(1, range);
+
+        Assert.Equal(first, second);
+        Assert.Equal(30, series.Count);
+        Assert.Equal(series.Sum(p => p.Value), first.Visits);
+        Assert.NotEmpty(await client.GetGoalsAsync(1, range));
+    }
+}

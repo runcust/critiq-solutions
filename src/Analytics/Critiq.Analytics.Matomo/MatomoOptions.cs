@@ -15,8 +15,10 @@ public sealed class MatomoOptions
     /// token_auth of a Matomo user with view access to every client site.
     /// Keep it in user secrets or hosting environment variables, never in appsettings.json.
     /// </summary>
-    [Required]
     public string TokenAuth { get; set; } = string.Empty;
+
+    /// <summary>Serve built-in sample data instead of calling Matomo. For demos and local testing only.</summary>
+    public bool UseSampleData { get; set; }
 
     [Range(5, 300)]
     public int TimeoutSeconds { get; set; } = 60;

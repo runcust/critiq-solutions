@@ -1,0 +1,53 @@
+# Local Matomo for end-to-end testing on a laptop (macOS, Windows or Linux with Docker Desktop).
+# Not for production: production Matomo runs on SmarterASP (see deploy/matomo/README.md).
+#
+#   docker compose -f deploy/local/docker-compose.yml up -d
+#
+#   Matomo:        http://localhost:8080   (finish the installer once; DB fields are prefilled)
+#   Test website:  http://localhost:8081   (fake carnival page with tracking + ticket/donate buttons)
+#
+# Stop with `docker compose -f deploy/local/docker-compose.yml down` (add -v to wipe all data).
+name: critiq-local
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: local-root-only
+      MYSQL_DATABASE: matomo
+      MYSQL_USER: matomo
+      MYSQL_PASSWORD: local-matomo-only
+    volumes:
+      - db:/var/lib/mysql
+
+  matomo:
+    image: matomo:6-apache
+    restart: unless-stopped
+    depends_on: [db]
+    ports:
+      - "8080:80"
+    environment:
+      MATOMO_DATABASE_HOST: db
+      MATOMO_DATABASE_ADAPTER: mysql
+      MATOMO_DATABASE_TABLES_PREFIX: matomo_
+      MATOMO_DATABASE_USERNAME: matomo
+      MATOMO_DATABASE_PASSWORD: local-matomo-only
+      MATOMO_DATABASE_DBNAME: matomo
+    volumes:
+      - matomo:/var/www/html
+      # Our brand theme, live from the repo.
+      - ../matomo/plugins/CritiqTheme:/var/www/html/plugins/CritiqTheme:ro
+
+  testsite:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    volumes:
+      - ./test-site:/usr/share/nginx/html:ro
+      - ../../src/Analytics/Critiq.Analytics.Tracking/wwwroot/critiq-track.js:/usr/share/nginx/html/critiq-track.js:ro
+
+volumes:
+  db:
+  matomo:
