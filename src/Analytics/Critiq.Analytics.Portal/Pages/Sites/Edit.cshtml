@@ -1,0 +1,62 @@
+@page "{id:int?}"
+@model Critiq.Analytics.Portal.Pages.Sites.EditModel
+@{
+    ViewData["Title"] = Model.Site.Id == 0 ? "Add a client site" : $"Edit {Model.Site.Name}";
+}
+<div class="page-head">
+    <h1>@ViewData["Title"]</h1>
+</div>
+<form method="post" class="card" style="max-width:720px">
+    <input type="hidden" asp-for="Site.Id" />
+    <input type="hidden" asp-for="Site.CreatedAt" />
+    <div asp-validation-summary="ModelOnly" class="validation"></div>
+    <div class="field">
+        <label asp-for="Site.ClientName"></label>
+        <input asp-for="Site.ClientName" placeholder="Baltimore Caribbean Carnival" />
+        <span asp-validation-for="Site.ClientName" class="validation"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Site.Name"></label>
+        <input asp-for="Site.Name" placeholder="baltimorecarnival.org" />
+        <span asp-validation-for="Site.Name" class="validation"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Site.Url"></label>
+        <input asp-for="Site.Url" type="url" placeholder="https://baltimorecarnival.org" />
+        <span asp-validation-for="Site.Url" class="validation"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Site.MatomoSiteId"></label>
+        @if (Model.MatomoSites.Count > 0)
+        {
+            <select asp-for="Site.MatomoSiteId">
+                <option value="0">Choose a Matomo site…</option>
+                @foreach (var m in Model.MatomoSites)
+                {
+                    <option value="@m.Id">@m.Id · @m.Name (@m.MainUrl)</option>
+                }
+            </select>
+        }
+        else
+        {
+            <input asp-for="Site.MatomoSiteId" type="number" min="1" />
+            @if (Model.MatomoError is not null)
+            {
+                <div class="hint">@Model.MatomoError</div>
+            }
+        }
+        <span asp-validation-for="Site.MatomoSiteId" class="validation"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Site.ReportRecipients"></label>
+        <textarea asp-for="Site.ReportRecipients" rows="3" placeholder="director@example.org, marketing@example.org"></textarea>
+        <div class="hint">Client contacts who receive reports after Critiq approves them. Separate addresses with commas.</div>
+        <span asp-validation-for="Site.ReportRecipients" class="validation"></span>
+    </div>
+    <div class="field"><label class="check"><input asp-for="Site.AutoMonthlyDraft" /> Create last month's draft automatically on the 1st</label></div>
+    <div class="field"><label class="check"><input asp-for="Site.Active" /> Active</label></div>
+    <div class="actions">
+        <button class="btn" type="submit">Save</button>
+        <a class="btn ghost" asp-page="Index">Cancel</a>
+    </div>
+</form>

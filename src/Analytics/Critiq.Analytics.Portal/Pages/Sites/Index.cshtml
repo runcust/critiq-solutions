@@ -1,0 +1,47 @@
+@page
+@model Critiq.Analytics.Portal.Pages.Sites.IndexModel
+@{
+    ViewData["Title"] = "Client sites";
+    var isAdmin = User.IsInRole(Roles.Admin);
+}
+<div class="page-head">
+    <div>
+        <h1>Client sites</h1>
+        <div class="muted">Websites tracked in Matomo and who receives their reviewed reports.</div>
+    </div>
+    @if (isAdmin)
+    {
+        <a class="btn accent" asp-page="Edit">Add a site</a>
+    }
+</div>
+<div class="card">
+    @if (Model.Sites.Count == 0)
+    {
+        <p class="muted">No sites yet.</p>
+    }
+    else
+    {
+        <table class="rows">
+            <thead><tr><th>Client</th><th>Site</th><th class="num">Matomo ID</th><th>Report recipients</th><th>Monthly draft</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var s in Model.Sites)
+            {
+                <tr>
+                    <td>@s.ClientName</td>
+                    <td><a href="@s.Url" target="_blank" rel="noopener">@s.Name</a>@(s.Active ? "" : " (inactive)")</td>
+                    <td class="num">@s.MatomoSiteId</td>
+                    <td class="small">@(s.RecipientList().Count == 0 ? "–" : string.Join(", ", s.RecipientList()))</td>
+                    <td>@(s.AutoMonthlyDraft ? "Yes" : "No")</td>
+                    <td class="num">
+                        <a href="/?site=@s.Id">Dashboard</a>
+                        @if (isAdmin)
+                        {
+                            <text> · </text><a asp-page="Edit" asp-route-id="@s.Id">Edit</a>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</div>

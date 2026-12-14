@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Analytics/">
+    <Project Path="src/Analytics/Critiq.Analytics.Matomo/Critiq.Analytics.Matomo.csproj" />
+    <Project Path="src/Analytics/Critiq.Analytics.Portal/Critiq.Analytics.Portal.csproj" />
+    <Project Path="src/Analytics/Critiq.Analytics.Tracking/Critiq.Analytics.Tracking.csproj" />
+  </Folder>
+  <Folder Name="/src/Shared/">
+    <Project Path="src/Shared/Critiq.Shared/Critiq.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/Analytics/">
+    <Project Path="tests/Analytics/Critiq.Analytics.Tests/Critiq.Analytics.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+  </Folder>
+</Solution>

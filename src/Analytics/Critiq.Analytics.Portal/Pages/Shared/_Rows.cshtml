@@ -1,0 +1,27 @@
+@model RowsView
+@{
+    long Value(ReportRow r) => Model.UseVisits ? r.Visits : r.Count;
+    var max = Model.Rows.Count == 0 ? 1 : Math.Max(1, Model.Rows.Max(Value));
+}
+<section class="card">
+    <h2>@Model.Title</h2>
+    @if (Model.Rows.Count == 0)
+    {
+        <p class="muted">No data for this period.</p>
+    }
+    else
+    {
+        <table class="rows">
+            <thead><tr><th>@Model.LabelHeader</th><th class="num">@Model.CountHeader</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Rows)
+            {
+                <tr>
+                    <td class="label">@r.Label<div class="bar" style="width:@((int)(Value(r) * 100 / max))%"></div></td>
+                    <td class="num">@Format.Number(Value(r))</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</section>
