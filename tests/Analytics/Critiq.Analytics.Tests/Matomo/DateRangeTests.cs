@@ -32,6 +32,15 @@ public class DateRangeTests
     }
 
     [Fact]
+    public void LastDaysIncludingToday_ends_today()
+    {
+        var range = DateRange.LastDaysIncludingToday(7, new DateOnly(2026, 12, 14));
+        Assert.Equal(new DateOnly(2026, 12, 8), range.Start);
+        Assert.Equal(new DateOnly(2026, 12, 14), range.End);
+        Assert.Equal(7, range.Days);
+    }
+
+    [Fact]
     public void End_before_start_is_rejected()
     {
         Assert.Throws<ArgumentException>(() => new DateRange(new DateOnly(2026, 1, 2), new DateOnly(2026, 1, 1)));

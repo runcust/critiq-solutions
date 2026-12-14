@@ -32,6 +32,9 @@ public readonly record struct DateRange
     /// <summary>The last <paramref name="days"/> complete days, ending yesterday.</summary>
     public static DateRange LastDays(int days, DateOnly today) => new(today.AddDays(-days), today.AddDays(-1));
 
+    /// <summary>The last <paramref name="days"/> days including today, so live visits show up straight away.</summary>
+    public static DateRange LastDaysIncludingToday(int days, DateOnly today) => new(today.AddDays(1 - days), today);
+
     /// <summary>The previous full calendar month.</summary>
     public static DateRange PreviousMonth(DateOnly today)
     {

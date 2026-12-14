@@ -16,6 +16,7 @@ public sealed class IndexModel(
 {
     public static readonly (string Key, string Label)[] Periods =
     [
+        ("today", "Today"),
         ("7d", "Last 7 days"),
         ("30d", "Last 30 days"),
         ("90d", "Last 90 days"),
@@ -71,10 +72,11 @@ public sealed class IndexModel(
 
     internal static DateRange ResolveRange(string period, DateOnly? from, DateOnly? to, DateOnly today) => period switch
     {
-        "7d" => DateRange.LastDays(7, today),
-        "90d" => DateRange.LastDays(90, today),
+        "today" => new DateRange(today, today),
+        "7d" => DateRange.LastDaysIncludingToday(7, today),
+        "90d" => DateRange.LastDaysIncludingToday(90, today),
         "lastmonth" => DateRange.PreviousMonth(today),
         "custom" when from is not null && to is not null && from <= to && to <= today => new DateRange(from.Value, to.Value),
-        _ => DateRange.LastDays(30, today),
+        _ => DateRange.LastDaysIncludingToday(30, today),
     };
 }
