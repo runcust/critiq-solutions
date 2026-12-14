@@ -38,6 +38,10 @@ on:
         description: Path that must answer 200 after deploy
         type: string
         default: /
+      stdout-log:
+        description: Turn on stdout logging to App_Data\logs (for diagnosing startup failures)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -63,11 +67,13 @@ jobs:
         env:
           APP_SETTINGS: ${{ secrets[format('{0}_APP_SETTINGS', inputs.prefix)] }}
           ASPNETCORE_ENV: ${{ inputs.aspnetcore-environment }}
+          STDOUT_LOG: ${{ inputs.stdout-log }}
         run: >
           ./deploy/smarterasp/scripts/Set-WebConfigEnvironment.ps1
           -WebConfig site/web.config
           -AspNetCoreEnvironment $env:ASPNETCORE_ENV
           -Settings "$env:APP_SETTINGS"
+          -StdoutLog:($env:STDOUT_LOG -eq 'true')
 
       - name: Pick the upload method
         id: method

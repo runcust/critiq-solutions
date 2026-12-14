@@ -14,7 +14,9 @@
 param(
     [Parameter(Mandatory)] [string] $WebConfig,
     [Parameter(Mandatory)] [string] $AspNetCoreEnvironment,
-    [string] $Settings = ''
+    [string] $Settings = '',
+    # Turns on ASP.NET Core Module stdout logging to App_Data\logs, for diagnosing startup failures.
+    [switch] $StdoutLog
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,6 +49,12 @@ foreach ($name in $values.Keys) {
     $node.SetAttribute('name', $name)
     $node.SetAttribute('value', $values[$name])   # SetAttribute handles XML escaping
     [void] $envNode.AppendChild($node)
+}
+
+if ($StdoutLog) {
+    $aspNetCore.SetAttribute('stdoutLogEnabled', 'true')
+    $aspNetCore.SetAttribute('stdoutLogFile', '.\App_Data\logs\stdout')
+    Write-Host 'web.config: stdout logging on (App_Data\logs). Turn it off again after diagnosing.'
 }
 
 $xml.Save($path)
