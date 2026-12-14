@@ -21,7 +21,8 @@ Do this once for each site (dev and production):
 1. **Domains → Add subdomain** (`insights.critiqsolutions.com`, `dev-insights.critiqsolutions.com`)
    with its own folder, then **SSL → Free SSL** for it.
 2. **Website → .NET version**: choose **.NET 10** (ASP.NET Core) for that site.
-3. **Databases → MSSQL → Add database** (`critiq_insights`, `critiq_insights_dev`). Note the connection string.
+3. **Databases → MSSQL → Add database**: `insights` and `insightsdev` (letters and numbers only, at most
+   18 characters; SmarterASP adds your account prefix, e.g. `db_a99149_insightsdev`). Note the server and login.
 4. Give the app-pool user **write** permission on the `App_Data` folder (data-protection keys).
 5. **Website → Web Deploy**: turn it on and note the **server**, **site name**, **user name** and
    **password**. (You can also download the `.publishsettings` file, which has the same values.)
@@ -70,7 +71,7 @@ In the repo: **Settings → Environments**.
 `INSIGHTS_APP_SETTINGS` for **production**:
 
 ```
-ConnectionStrings__Portal=Server=...;Database=critiq_insights;User Id=...;Password=...;TrustServerCertificate=True
+ConnectionStrings__Portal=Server=...;Database=db_a99149_insights;User Id=...;Password=...;TrustServerCertificate=True
 Matomo__TokenAuth=...
 Email__SmtpHost=mail.critiqsolutions.com
 Email__UserName=reports@critiqsolutions.com
@@ -79,7 +80,7 @@ Seed__AdminEmail=you@critiqsolutions.com
 Seed__AdminPassword=first-run-only
 ```
 
-For **dev**, use the connection string for `critiq_insights_dev`, the same `Matomo__TokenAuth`,
+For **dev**, use the connection string for `db_a99149_insightsdev`, the same `Matomo__TokenAuth`,
 and the two `Seed__` lines. Don't add SMTP settings to dev: without them, emails stay on the server. After the first successful start, sign in and remove the
 `Seed__` lines (they're only used when the database has no users).
 
