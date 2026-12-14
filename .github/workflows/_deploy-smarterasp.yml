@@ -8,6 +8,9 @@
 #             <PREFIX>_WEBDEPLOY_USERNAME
 #             <PREFIX>_WEBDEPLOY_PASSWORD
 #             <PREFIX>_APP_SETTINGS        KEY=VALUE lines written into web.config as environment variables
+#   optional FTP fallback, used when Web Deploy isn't set up or fails:
+#             <PREFIX>_FTP_SERVER, <PREFIX>_FTP_USERNAME, <PREFIX>_FTP_PASSWORD
+#   variables <PREFIX>_FTP_DIR             folder on the FTP server, e.g. /insights/ (default /)
 #   variable  <PREFIX>_URL                 public URL checked after deploy, e.g. https://insights.critiqsolutions.com
 # See deploy/smarterasp/README.md.
 name: Deploy to SmarterASP (reusable)
@@ -66,8 +69,22 @@ jobs:
           -AspNetCoreEnvironment $env:ASPNETCORE_ENV
           -Settings "$env:APP_SETTINGS"
 
+      - name: Pick the upload method
+        id: method
+        shell: pwsh
+        env:
+          WD_SERVER: ${{ secrets[format('{0}_WEBDEPLOY_SERVER', inputs.prefix)] }}
+          FTP_SERVER: ${{ secrets[format('{0}_FTP_SERVER', inputs.prefix)] }}
+        run: |
+          "webdeploy=$([bool]$env:WD_SERVER)".ToLower() >> $env:GITHUB_OUTPUT
+          "ftp=$([bool]$env:FTP_SERVER)".ToLower() >> $env:GITHUB_OUTPUT
+          if (-not $env:WD_SERVER -and -not $env:FTP_SERVER) {
+            throw "No Web Deploy or FTP secrets for ${{ inputs.prefix }} in the '${{ inputs.environment }}' environment. See deploy/smarterasp/README.md."
+          }
+
       - name: Find or install Web Deploy
         id: msdeploy
+        if: steps.method.outputs.webdeploy == 'true'
         shell: pwsh
         run: |
           $exe = 'C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe'
@@ -78,6 +95,10 @@ jobs:
           "exe=$exe" >> $env:GITHUB_OUTPUT
 
       - name: Deploy with Web Deploy
+        id: webdeploy
+        if: steps.method.outputs.webdeploy == 'true'
+        # With FTP secrets present, a Web Deploy failure falls through to FTP below.
+        continue-on-error: ${{ steps.method.outputs.ftp == 'true' }}
         shell: pwsh
         env:
           MSDEPLOY: ${{ steps.msdeploy.outputs.exe }}
@@ -105,6 +126,63 @@ jobs:
           )
           & $env:MSDEPLOY @msdeployArgs
           if ($LASTEXITCODE -ne 0) { throw "msdeploy failed with exit code $LASTEXITCODE" }
+
+      - name: Use FTP
+        id: useftp
+        if: steps.method.outputs.ftp == 'true' && (steps.method.outputs.webdeploy != 'true' || steps.webdeploy.outcome == 'failure')
+        shell: pwsh
+        env:
+          FTP_DIR: ${{ vars[format('{0}_FTP_DIR', inputs.prefix)] }}
+        run: |
+          if ('${{ steps.webdeploy.outcome }}' -eq 'failure') { Write-Warning 'Web Deploy failed; falling back to FTP.' }
+          $dir = if ($env:FTP_DIR) { $env:FTP_DIR } else { '/' }
+          if (-not $dir.EndsWith('/')) { $dir += '/' }
+          "dir=$dir" >> $env:GITHUB_OUTPUT
+
+      - name: Take the site offline (FTP)
+        if: steps.useftp.outcome == 'success'
+        shell: pwsh
+        env:
+          FTP_SERVER: ${{ secrets[format('{0}_FTP_SERVER', inputs.prefix)] }}
+          FTP_USER: ${{ secrets[format('{0}_FTP_USERNAME', inputs.prefix)] }}
+          FTP_PASS: ${{ secrets[format('{0}_FTP_PASSWORD', inputs.prefix)] }}
+          FTP_DIR: ${{ steps.useftp.outputs.dir }}
+        run: |
+          '<!doctype html><title>Updating</title><p>Updating, back in a minute.</p>' | Set-Content -Encoding utf8 app_offline.htm
+          curl.exe --fail --silent --show-error --ssl-reqd --user "${env:FTP_USER}:${env:FTP_PASS}" -T app_offline.htm "ftp://$env:FTP_SERVER$env:FTP_DIR"
+          if ($LASTEXITCODE -ne 0) { throw "Could not upload app_offline.htm (curl exit $LASTEXITCODE)" }
+          Start-Sleep -Seconds 5   # let IIS stop the app so its DLLs unlock
+
+      - name: Upload files (FTP)
+        if: steps.useftp.outcome == 'success'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets[format('{0}_FTP_SERVER', inputs.prefix)] }}
+          username: ${{ secrets[format('{0}_FTP_USERNAME', inputs.prefix)] }}
+          password: ${{ secrets[format('{0}_FTP_PASSWORD', inputs.prefix)] }}
+          protocol: ftps
+          local-dir: ./site/
+          server-dir: ${{ steps.useftp.outputs.dir }}
+          exclude: |
+            **/App_Data/**
+            app_offline.htm
+
+      - name: Bring the site back online (FTP)
+        if: always() && steps.useftp.outcome == 'success'
+        shell: pwsh
+        env:
+          FTP_SERVER: ${{ secrets[format('{0}_FTP_SERVER', inputs.prefix)] }}
+          FTP_USER: ${{ secrets[format('{0}_FTP_USERNAME', inputs.prefix)] }}
+          FTP_PASS: ${{ secrets[format('{0}_FTP_PASSWORD', inputs.prefix)] }}
+          FTP_DIR: ${{ steps.useftp.outputs.dir }}
+        run: |
+          curl.exe --fail --silent --show-error --ssl-reqd --user "${env:FTP_USER}:${env:FTP_PASS}" -Q "DELE ${env:FTP_DIR}app_offline.htm" "ftp://$env:FTP_SERVER/"
+          if ($LASTEXITCODE -ne 0) { throw "Could not remove app_offline.htm; delete it by hand (curl exit $LASTEXITCODE)" }
+
+      - name: Fail if nothing was deployed
+        if: steps.webdeploy.outcome != 'success' && steps.useftp.outcome != 'success'
+        shell: pwsh
+        run: throw 'Web Deploy failed and no FTP fallback is configured.'
 
       - name: Check the site responds
         shell: pwsh

@@ -10,9 +10,9 @@ and website later). Example: the Insights portal at `insights.critiqsolutions.co
 | `dev` | `dev-insights.critiqsolutions.com` | `Staging` | Every merge to `main` (or **Run workflow** → dev) |
 | `production` | `insights.critiqsolutions.com` | `Production` | A GitHub release is published (or **Run workflow** → production) |
 
-The dev site uses `appsettings.Staging.json`: sample analytics data instead of Matomo, and emails
-are written to `App_Data/mail-pickup` instead of being sent, so no client ever gets a test report.
-It still uses its own SQL Server database, so migrations are tested before production.
+The dev site reads the real Matomo (with the same view-only token), but `appsettings.Staging.json`
+writes every email to `App_Data/mail-pickup` instead of sending it, so no client ever gets a test
+report. It has its own SQL Server database, so migrations are tested before production.
 
 ## One-time setup in the SmarterASP control panel
 
@@ -25,6 +25,7 @@ Do this once for each site (dev and production):
 4. Give the app-pool user **write** permission on the `App_Data` folder (data-protection keys).
 5. **Website → Web Deploy**: turn it on and note the **server**, **site name**, **user name** and
    **password**. (You can also download the `.publishsettings` file, which has the same values.)
+6. Optional, for the FTP fallback: **FTP → Add FTP user** limited to the site's folder.
 
 ## CI/CD with GitHub Actions
 
@@ -38,13 +39,18 @@ A deploy writes the environment's settings into `web.config`, puts the site offl
 `app_offline.htm` while files are copied, never touches `App_Data`, then waits for
 `/Account/Login` to answer. The first request after a deploy runs any database migrations.
 
+Uploads use **Web Deploy**. If Web Deploy fails (or isn't set up) and the environment has FTP
+secrets, the same deploy falls back to **FTPS**.
+
 ### Set up GitHub (once)
 
 In the repo: **Settings → Environments**.
 
 1. Create **`dev`** and **`production`**.
 2. On `production`, under **Deployment branches and tags**, allow only `main` and tags (`v*`).
-   If your plan supports it, add yourself under **Required reviewers** so production waits for a click.
+   (GitHub Pro gives private repos environments, their secrets and branch rules, but not
+   **Required reviewers**, so production is gated by having to publish a release or press
+   **Run workflow**, rather than by an approval click.)
 3. In each environment add these **secrets** (values from the Web Deploy page of that site):
 
    | Secret | Example |
@@ -55,7 +61,10 @@ In the repo: **Settings → Environments**.
    | `INSIGHTS_WEBDEPLOY_PASSWORD` | |
    | `INSIGHTS_APP_SETTINGS` | the server settings, one `KEY=VALUE` per line (below) |
 
-4. Add the **variable** `INSIGHTS_URL` (`https://insights.critiqsolutions.com` or
+4. Optional FTP fallback secrets: `INSIGHTS_FTP_SERVER` (e.g. `win8040.site4now.net`),
+   `INSIGHTS_FTP_USERNAME`, `INSIGHTS_FTP_PASSWORD`, plus the variable `INSIGHTS_FTP_DIR` if the FTP
+   user's home isn't the site folder (e.g. `/insights/`).
+5. Add the **variable** `INSIGHTS_URL` (`https://insights.critiqsolutions.com` or
    `https://dev-insights.critiqsolutions.com`), used for the post-deploy check and the link on the run.
 
 `INSIGHTS_APP_SETTINGS` for **production**:
@@ -70,8 +79,8 @@ Seed__AdminEmail=you@critiqsolutions.com
 Seed__AdminPassword=first-run-only
 ```
 
-For **dev**, only the connection string (to `critiq_insights_dev`) and the two `Seed__` lines are
-needed. Don't add SMTP settings to dev. After the first successful start, sign in and remove the
+For **dev**, use the connection string for `critiq_insights_dev`, the same `Matomo__TokenAuth`,
+and the two `Seed__` lines. Don't add SMTP settings to dev: without them, emails stay on the server. After the first successful start, sign in and remove the
 `Seed__` lines (they're only used when the database has no users).
 
 To change a setting, edit the secret and re-run the latest deploy (**Actions → Deploy Insights →

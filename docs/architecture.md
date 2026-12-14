@@ -43,7 +43,7 @@ critiq-solutions/
 | --- | --- | --- |
 | `analytics.critiqsolutions.com` | Matomo | PHP 8 + MySQL 8 |
 | `insights.critiqsolutions.com` | CRITIQ Insights portal | ASP.NET Core 10 + SQL Server |
-| `dev-insights.critiqsolutions.com` | Insights portal, dev (sample data, no real email) | ASP.NET Core 10 + SQL Server |
+| `dev-insights.critiqsolutions.com` | Insights portal, dev (real Matomo, emails not sent) | ASP.NET Core 10 + SQL Server |
 | `critiqsolutions.com` | Website (planned) | ASP.NET Core |
 | `api.critiqsolutions.com` | Web API (planned) | ASP.NET Core |
 | `id.critiqsolutions.com` | Identity Provider (planned) | ASP.NET Core |
@@ -63,7 +63,7 @@ flowchart LR
 ```
 
 Deployments run from GitHub Actions: every merge to `main` goes to the dev site, and a published
-GitHub release goes to production. See [`deploy/smarterasp`](../deploy/smarterasp/README.md#cicd-with-github-actions).
+GitHub release or a manual run goes to production. See [`deploy/smarterasp`](../deploy/smarterasp/README.md#cicd-with-github-actions).
 
 ## Decisions
 
