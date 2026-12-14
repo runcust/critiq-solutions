@@ -4,22 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Carnival test page · Critiq local</title>
-  <!-- Same tracking the real site gets, pointed at the local Matomo (site ID 1). -->
-  <script>
-    var _paq = window._paq = window._paq || [];
-    _paq.push(['disableCookies']);
-    _paq.push(['trackPageView']);
-    _paq.push(['enableLinkTracking']);
-    _paq.push(['enableHeartBeatTimer']);
-    (function() {
-      var u = "http://localhost:8080/";
-      _paq.push(['setTrackerUrl', u + 'matomo.php']);
-      _paq.push(['setSiteId', '1']);
-      var d = document, g = d.createElement('script'), s = d.getElementsByTagName('script')[0];
-      g.async = true; g.src = u + 'matomo.js'; s.parentNode.insertBefore(g, s);
-    })();
-  </script>
-  <script src="/critiq-track.js" defer></script>
+  <!-- Same single script tag the real site uses, pointed at the local Matomo (site ID 1). -->
+  <script src="/critiq-analytics.js" defer data-tracker-url="http://localhost:8080/" data-site-id="1"></script>
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; color: #1F2937; }
     header { background: #0E1B33; color: #fff; padding: 32px; }
@@ -38,7 +24,7 @@
   </header>
   <main>
     <a class="btn tickets" href="#tickets" data-track-category="Tickets" data-track-action="Click" data-track-name="Home hero">Buy tickets</a>
-    <button class="btn donate" data-track-category="Donations" data-track-action="Click" data-track-name="Donate $25" data-track-value="25">Donate $25</button>
+    <button class="btn donate" data-track-category="Forms" data-track-action="Vendor application submitted" data-track-name="Test page">Pretend vendor form submit</button>
     <a class="btn vendor" href="#vendors" data-track-category="Vendors" data-track-action="Click" data-track-name="Vendors page">Become a vendor</a>
     <p><a href="https://example.com/" target="_blank" rel="noopener">An outbound link</a> (tracked automatically).</p>
     <h2>What was sent</h2>

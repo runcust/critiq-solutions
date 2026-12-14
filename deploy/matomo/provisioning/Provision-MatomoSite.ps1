@@ -18,6 +18,10 @@
 .PARAMETER SiteFile
     Path to a client definition, e.g. clients/baltimore-carnival/analytics.json
 
+.PARAMETER AdditionalUrls
+    Extra URLs to allow for this site, e.g. http://localhost:5000 when testing the
+    client's app on your own computer against a local Matomo.
+
 .PARAMETER ConfigurePrivacy
     Also apply the instance-wide privacy defaults (2-byte IP anonymization and
     forced cookieless tracking). Run this once per Matomo install. Raw-log
@@ -34,6 +38,7 @@ param(
     [Parameter(Mandatory)] [string] $MatomoUrl,
     [string] $Token = $env:MATOMO_TOKEN,
     [Parameter(Mandatory)] [string] $SiteFile,
+    [string[]] $AdditionalUrls = @(),
     [switch] $ConfigurePrivacy
 )
 
@@ -41,6 +46,7 @@ $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($Token)) { throw 'Pass -Token or set MATOMO_TOKEN.' }
 $endpoint = $MatomoUrl.TrimEnd('/') + '/index.php'
 $site = Get-Content -Raw -Path $SiteFile | ConvertFrom-Json
+$allUrls = @($site.urls) + @($AdditionalUrls) | Select-Object -Unique
 
 function Invoke-Matomo {
     param([string] $Method, [hashtable] $Params = @{})
@@ -76,13 +82,19 @@ foreach ($url in $site.urls) {
 if ($null -eq $siteId) {
     if ($PSCmdlet.ShouldProcess($site.siteName, 'Create Matomo site')) {
         $p = @{ siteName = $site.siteName; timezone = $site.timezone; currency = $site.currency; ecommerce = '0'; excludeUnknownUrls = '1' }
-        Add-ArrayParams $p 'urls' $site.urls
+        Add-ArrayParams $p 'urls' $allUrls
         $created = Invoke-Matomo 'SitesManager.addSite' $p
         $siteId = [int]($created.value ?? $created)
         Write-Host "Created site '$($site.siteName)' with ID $siteId"
     }
 } else {
     Write-Host "Site '$($site.siteName)' already exists with ID $siteId"
+    if ($AdditionalUrls.Count -gt 0 -and $PSCmdlet.ShouldProcess($site.siteName, 'Add URLs')) {
+        $p = @{ idSite = $siteId }
+        Add-ArrayParams $p 'urls' $AdditionalUrls
+        Invoke-Matomo 'SitesManager.addSiteAliasUrls' $p | Out-Null
+        Write-Host "Added URLs: $($AdditionalUrls -join ', ')"
+    }
 }
 
 # 2. Goals -------------------------------------------------------------------

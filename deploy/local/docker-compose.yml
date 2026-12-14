@@ -4,7 +4,7 @@
 #   docker compose -f deploy/local/docker-compose.yml up -d
 #
 #   Matomo:        http://localhost:8080   (finish the installer once; DB fields are prefilled)
-#   Test website:  http://localhost:8081   (fake carnival page with tracking + ticket/donate buttons)
+#   Test website:  http://localhost:8081   (simple page with tracked buttons; optional)
 #
 # Stop with `docker compose -f deploy/local/docker-compose.yml down` (add -v to wipe all data).
 name: critiq-local
@@ -45,8 +45,9 @@ services:
     ports:
       - "8081:80"
     volumes:
-      - ./test-site:/usr/share/nginx/html:ro
-      - ../../src/Analytics/Critiq.Analytics.Tracking/wwwroot/critiq-track.js:/usr/share/nginx/html/critiq-track.js:ro
+      # Not :ro, because Docker must create the mount point for the script below inside it.
+      - ./test-site:/usr/share/nginx/html
+      - ../../src/Analytics/Critiq.Analytics.Tracking/wwwroot/critiq-analytics.js:/usr/share/nginx/html/critiq-analytics.js:ro
 
 volumes:
   db:

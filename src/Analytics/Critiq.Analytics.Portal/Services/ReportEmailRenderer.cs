@@ -57,7 +57,7 @@ public static class ReportEmailRenderer
         if (s is not null)
         {
             Goals(sb, s.Goals);
-            Table(sb, "Ticket, donation and other key clicks", "Event", "Clicks", s.EventCategories.Take(8));
+            Table(sb, "Key clicks and sign-ups", "Event", "Clicks", s.EventCategories.Take(8));
             Table(sb, "Where visitors came from", "Channel", "Visits", s.Channels.Select(r => r with { Count = r.Visits }).Take(6));
             Table(sb, "Most viewed pages", "Page", "Views", s.TopPages.Take(8));
         }

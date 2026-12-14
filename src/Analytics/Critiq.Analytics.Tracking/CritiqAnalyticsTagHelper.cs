@@ -1,22 +1,21 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
-using System.Text.Json;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 using Microsoft.Extensions.Options;
 
 namespace Critiq.Analytics.Tracking;
 
 /// <summary>
-/// Renders the Matomo tracking code plus critiq-track.js.
-/// Place <c>&lt;critiq-analytics /&gt;</c> just before <c>&lt;/head&gt;</c> in your layout.
+/// Renders one <c>&lt;script defer&gt;</c> tag for critiq-analytics.js, configured through data attributes.
+/// There's no inline JavaScript, so it works under a strict Content-Security-Policy
+/// (allow the Matomo host in script-src, connect-src and img-src).
+/// Place <c>&lt;critiq-analytics /&gt;</c> in the layout's <c>&lt;head&gt;</c>.
 /// </summary>
 [HtmlTargetElement("critiq-analytics", TagStructure = TagStructure.WithoutEndTag)]
 public sealed class CritiqAnalyticsTagHelper(IOptions<CritiqAnalyticsOptions> options) : TagHelper
 {
-    internal const string EventScriptPath = "/_content/Critiq.Analytics.Tracking/critiq-track.js";
-
-    private static readonly JsonSerializerOptions JsOptions = new() { Encoder = JavaScriptEncoder.Default };
+    internal const string ScriptPath = "/_content/Critiq.Analytics.Tracking/critiq-analytics.js";
 
     /// <summary>Overrides <see cref="CritiqAnalyticsOptions.SiteId"/>.</summary>
     public int? SiteId { get; set; }
@@ -24,11 +23,8 @@ public sealed class CritiqAnalyticsTagHelper(IOptions<CritiqAnalyticsOptions> op
     /// <summary>Overrides <see cref="CritiqAnalyticsOptions.TrackerUrl"/>.</summary>
     public string? TrackerUrl { get; set; }
 
-    /// <summary>CSP nonce to put on the inline script, if the site uses a Content-Security-Policy.</summary>
+    /// <summary>Optional CSP nonce for sites whose policy uses nonces for scripts.</summary>
     public string? Nonce { get; set; }
-
-    /// <summary>Set false to leave out critiq-track.js (data-track-* click events).</summary>
-    public bool IncludeEventScript { get; set; } = true;
 
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
@@ -43,49 +39,43 @@ public sealed class CritiqAnalyticsTagHelper(IOptions<CritiqAnalyticsOptions> op
             return;
         }
 
-        output.Content.SetHtmlContent(BuildSnippet(o, siteId, TrackerUrl ?? o.TrackerUrl, Nonce, IncludeEventScript));
+        output.Content.SetHtmlContent(BuildTag(o, siteId, TrackerUrl ?? o.TrackerUrl, Nonce));
     }
 
-    internal static string BuildSnippet(CritiqAnalyticsOptions o, int siteId, string trackerUrl, string? nonce, bool includeEventScript)
+    internal static string BuildTag(CritiqAnalyticsOptions o, int siteId, string trackerUrl, string? nonce)
     {
-        var url = trackerUrl.TrimEnd('/') + "/";
-        var nonceAttr = string.IsNullOrEmpty(nonce) ? string.Empty : $" nonce=\"{HtmlEncoder.Default.Encode(nonce)}\"";
+        static string A(string value) => HtmlEncoder.Default.Encode(value);
+
         var sb = new StringBuilder();
-        sb.Append(CultureInfo.InvariantCulture, $"<script{nonceAttr}>\n");
-        sb.Append("var _paq = window._paq = window._paq || [];\n");
-        if (o.Cookieless)
+        sb.Append(CultureInfo.InvariantCulture, $"<script src=\"{ScriptPath}\" defer");
+        sb.Append(CultureInfo.InvariantCulture, $" data-tracker-url=\"{A(trackerUrl.TrimEnd('/') + "/")}\"");
+        sb.Append(CultureInfo.InvariantCulture, $" data-site-id=\"{siteId}\"");
+        if (!o.Cookieless)
         {
-            sb.Append("_paq.push(['disableCookies']);\n");
+            sb.Append(" data-cookies=\"true\"");
         }
 
-        if (o.RespectDoNotTrack)
+        if (!o.RespectDoNotTrack)
         {
-            sb.Append("_paq.push(['setDoNotTrack', true]);\n");
+            sb.Append(" data-dnt=\"false\"");
+        }
+
+        if (!o.HeartBeat)
+        {
+            sb.Append(" data-heartbeat=\"false\"");
         }
 
         if (o.Domains.Count > 0)
         {
-            sb.Append(CultureInfo.InvariantCulture, $"_paq.push(['setDomains', {JsonSerializer.Serialize(o.Domains, JsOptions)}]);\n");
+            sb.Append(CultureInfo.InvariantCulture, $" data-domains=\"{A(string.Join(',', o.Domains))}\"");
         }
 
-        sb.Append("_paq.push(['trackPageView']);\n");
-        sb.Append("_paq.push(['enableLinkTracking']);\n");
-        if (o.HeartBeat)
+        if (!string.IsNullOrEmpty(nonce))
         {
-            sb.Append("_paq.push(['enableHeartBeatTimer']);\n");
+            sb.Append(CultureInfo.InvariantCulture, $" nonce=\"{A(nonce)}\"");
         }
 
-        sb.Append(CultureInfo.InvariantCulture, $"(function(){{var u={JsonSerializer.Serialize(url, JsOptions)};\n");
-        sb.Append("_paq.push(['setTrackerUrl', u+'matomo.php']);\n");
-        sb.Append(CultureInfo.InvariantCulture, $"_paq.push(['setSiteId', '{siteId}']);\n");
-        sb.Append("var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];\n");
-        sb.Append("g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);})();\n");
-        sb.Append("</script>");
-        if (includeEventScript)
-        {
-            sb.Append(CultureInfo.InvariantCulture, $"\n<script src=\"{EventScriptPath}\" defer></script>");
-        }
-
+        sb.Append("></script>");
         return sb.ToString();
     }
 }

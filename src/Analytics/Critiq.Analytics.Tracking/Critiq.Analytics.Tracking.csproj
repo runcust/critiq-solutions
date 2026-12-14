@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <!--
     Drop-in tracking for client sites built on ASP.NET Core:
-    a <critiq-analytics /> tag helper plus critiq-track.js for event tracking.
+    a <critiq-analytics /> tag helper and critiq-analytics.js (CSP-safe loader + click events).
   -->
   <PropertyGroup>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>

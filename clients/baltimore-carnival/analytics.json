@@ -10,25 +10,41 @@
   "goals": [
     {
       "name": "Ticket link click",
-      "description": "Any click tracked with data-track-category=\"Tickets\".",
+      "description": "Click on any Tickets button (data-track-category=\"Tickets\").",
       "matchAttribute": "event_category",
       "pattern": "Tickets",
       "patternType": "exact",
       "allowMultiple": false
     },
     {
-      "name": "Donate click",
-      "description": "Any click tracked with data-track-category=\"Donations\".",
+      "name": "Vendor interest click",
+      "description": "Click on any link to the vendors page or the vendor packet (data-track-category=\"Vendors\").",
       "matchAttribute": "event_category",
-      "pattern": "Donations",
+      "pattern": "Vendors",
       "patternType": "exact",
       "allowMultiple": false
     },
     {
-      "name": "Vendor application click",
-      "description": "Any click tracked with data-track-category=\"Vendors\".",
-      "matchAttribute": "event_category",
-      "pattern": "Vendors",
+      "name": "Vendor application submitted",
+      "description": "Vendor form posted successfully (critiqTrack('Forms', 'Vendor application submitted')).",
+      "matchAttribute": "event_action",
+      "pattern": "Vendor application submitted",
+      "patternType": "exact",
+      "allowMultiple": false
+    },
+    {
+      "name": "Sponsor inquiry submitted",
+      "description": "Sponsor form posted successfully.",
+      "matchAttribute": "event_action",
+      "pattern": "Sponsor inquiry submitted",
+      "patternType": "exact",
+      "allowMultiple": false
+    },
+    {
+      "name": "Band registration submitted",
+      "description": "Band registration form posted successfully.",
+      "matchAttribute": "event_action",
+      "pattern": "Band registration submitted",
       "patternType": "exact",
       "allowMultiple": false
     }
@@ -39,7 +55,9 @@
       "period": "week",
       "hour": 12,
       "format": "html",
-      "recipients": [ "analytics@critiqsolutions.com" ],
+      "recipients": [
+        "analytics@critiqsolutions.com"
+      ],
       "reports": [
         "VisitsSummary_get",
         "Goals_get",
@@ -55,7 +73,9 @@
       "period": "month",
       "hour": 12,
       "format": "pdf",
-      "recipients": [ "analytics@critiqsolutions.com" ],
+      "recipients": [
+        "analytics@critiqsolutions.com"
+      ],
       "reports": [
         "VisitsSummary_get",
         "Goals_get",
