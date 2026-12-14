@@ -54,9 +54,22 @@ public sealed class AnalyticsSnapshotService(
 
         if (_options.CacheMinutes > 0)
         {
-            cache.Set(key, snapshot, TimeSpan.FromMinutes(_options.CacheMinutes));
+            cache.Set(key, snapshot, CacheDuration(range));
         }
 
         return snapshot;
     }
+
+    /// <summary>
+    /// Ranges that reach today (in any time zone) change minute by minute, so they're cached for at most a minute.
+    /// Closed ranges keep the configured cache time.
+    /// </summary>
+    internal TimeSpan CacheDuration(DateRange range)
+    {
+        var configured = TimeSpan.FromMinutes(_options.CacheMinutes);
+        var earliestPossibleToday = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime.AddDays(-1));
+        return range.End >= earliestPossibleToday && configured > LiveCacheDuration ? LiveCacheDuration : configured;
+    }
+
+    private static readonly TimeSpan LiveCacheDuration = TimeSpan.FromMinutes(1);
 }
