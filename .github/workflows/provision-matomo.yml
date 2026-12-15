@@ -1,0 +1,48 @@
+# Creates or updates a client's site, goals and internal reports in the server Matomo
+# (analytics.critiqsolutions.com) from clients/<client>/analytics.json. Safe to re-run.
+#
+# Needs the repository secret MATOMO_SUPERUSER_TOKEN: a super user auth token from
+# Matomo > Administration > Personal > Security > Auth tokens. The token is sent as a POST
+# field, never in a URL, and GitHub masks it in logs.
+name: Provision Matomo site
+
+on:
+  workflow_dispatch:
+    inputs:
+      client:
+        description: Client folder under clients/
+        type: string
+        default: baltimore-carnival
+      configure-privacy:
+        description: Also apply instance-wide privacy defaults (first run on a new Matomo only)
+        type: boolean
+        default: false
+      matomo-url:
+        description: Matomo URL
+        type: string
+        default: https://analytics.critiqsolutions.com/
+
+permissions:
+  contents: read
+
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Provision
+        shell: pwsh
+        env:
+          MATOMO_TOKEN: ${{ secrets.MATOMO_SUPERUSER_TOKEN }}
+          CLIENT: ${{ inputs.client }}
+          MATOMO_URL: ${{ inputs.matomo-url }}
+          PRIVACY: ${{ inputs.configure-privacy }}
+        run: |
+          if (-not $env:MATOMO_TOKEN) { throw 'Add the MATOMO_SUPERUSER_TOKEN repository secret first. See deploy/matomo/README.md.' }
+          if ($env:CLIENT -notmatch '^[a-z0-9-]+$') { throw "Client name '$env:CLIENT' must be a folder name like baltimore-carnival." }
+          $file = "clients/$env:CLIENT/analytics.json"
+          if (-not (Test-Path $file)) { throw "$file not found." }
+          $params = @{ MatomoUrl = $env:MATOMO_URL; SiteFile = $file }
+          if ($env:PRIVACY -eq 'true') { $params.ConfigurePrivacy = $true }
+          ./deploy/matomo/provisioning/Provision-MatomoSite.ps1 @params | Tee-Object -Variable out
+          $out | Select-String 'Matomo site ID|Client site config' | ForEach-Object { "$_" } >> $env:GITHUB_STEP_SUMMARY

@@ -60,6 +60,13 @@ control panel you need:
 
 ## 4. Add client sites
 
+**From GitHub (no PowerShell needed):** add the repository secret `MATOMO_SUPERUSER_TOKEN`
+(a super user token from Administration → Personal → Security → Auth tokens), then run
+**Actions → Provision Matomo site → Run workflow** with the client's folder name. Tick
+*configure-privacy* the first time on a new Matomo. The site ID is shown on the run's summary page.
+
+**Or from your computer:**
+
 ```powershell
 # PowerShell 7+. The token is in Administration > Personal > Security > Auth tokens.
 $env:MATOMO_TOKEN = '<super user token>'
