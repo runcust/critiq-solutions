@@ -223,11 +223,14 @@ jobs:
           New-Item -ItemType Directory -Force $local | Out-Null
           $src = "contentPath=$env:WD_SITE/App_Data/logs,computerName=https://${env:WD_SERVER}:8172/msdeploy.axd?site=$env:WD_SITE,userName=$env:WD_USER,password=$env:WD_PASS,authType=Basic"
           & $env:MSDEPLOY -verb:sync "-source:$src" "-dest:contentPath=$local" -allowUntrusted | Out-Null
-          $latest = Get-ChildItem $local -Filter 'stdout*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          $latest = Get-ChildItem $local -Filter 'stdout*.log' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
           if (-not $latest) {
             Write-Host 'No stdout logs on the server. Re-run this workflow with "stdout-log" ticked to capture the startup error.'
             exit 0
           }
           Write-Host "::group::$($latest.Name) (last 80 lines)"
           Get-Content $latest.FullName -Tail 80
+          Write-Host '::endgroup::'
+          Write-Host "::group::All logs on the server"
+          Get-ChildItem $local -Filter 'stdout*.log' | Sort-Object Name | ForEach-Object { '{0}  {1} bytes' -f $_.Name, $_.Length }
           Write-Host '::endgroup::'
