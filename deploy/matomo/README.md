@@ -30,15 +30,17 @@ control panel you need:
 ## 2. Upload and install Matomo
 
 1. Download the latest Matomo 6 release from <https://matomo.org/download/> and unzip it.
-2. Upload the *contents* of the `matomo` folder to the subdomain folder (File Manager, FTP, or Web Deploy).
+2. Upload the *contents* of the `matomo` folder (not the folder itself) to the subdomain folder (File Manager, FTP, or Web Deploy).
 3. Upload `plugins/CritiqTheme` from this repo into Matomo's `plugins/` folder.
-4. Give the site's app-pool user **write** permission on `tmp/` and `config/`
-   (**File Manager → Permissions** in the SmarterASP control panel).
-5. Browse to `https://analytics.critiqsolutions.com/` and follow the installer:
+4. Delete SmarterASP's placeholder `index.html` from the site folder, or it is served instead of Matomo.
+5. `tmp/` and `config/` must be writable by the site. On SmarterASP they normally already are; the
+   installer's **System Check** flags them if not. If it does, use **Fix ACL** in the site's
+   **VSDeploy** panel (Websites → the site → VSDeploy), or ask SmarterASP support.
+6. Browse to `https://analytics.critiqsolutions.com/` and follow the installer:
    - Database server/user/password/name from the MySQL database you created, table prefix `matomo_`.
    - Create the **super user** with a strong password and a Critiq address.
    - Skip adding a website in the installer; the provisioning script does it.
-6. Matomo writes its own `web.config` files for IIS during install (they hide `config/`,
+7. Matomo writes its own `web.config` files for IIS during install (they hide `config/`,
    `tmp/`, `core/` and `lang/`). Don't replace them, and check after each upgrade that
    `https://analytics.critiqsolutions.com/config/config.ini.php` returns 404.
 
