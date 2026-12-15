@@ -4,7 +4,7 @@
 | --- | --- |
 | Site code | `runcust/baltimore-washington-one-carnival` (ASP.NET Core 10, Razor Pages), locally `~/Projects/baltimorecarnival.org-2.0/site-src` |
 | Matomo definition | [`analytics.json`](analytics.json) |
-| Matomo site ID | Local: `1`. Production: _fill in after provisioning on analytics.critiqsolutions.com_ |
+| Matomo site ID | Local: `1`. Servers (analytics.critiqsolutions.com): `2`. Matomo accepts only baltimorecarnival.org hits, so the dev server isn't counted |
 | Tracking | Cookieless, no consent banner needed, respects Do Not Track |
 | Internal reports | Weekly (HTML) and monthly (PDF) from Matomo to analytics@critiqsolutions.com |
 | Client reports | Monthly draft in Critiq Insights, reviewed and approved by Critiq, then emailed to the carnival team |
@@ -34,12 +34,13 @@ JavaScript, so it works with the site's strict Content-Security-Policy.
 
 ### 2. Configuration
 
-`appsettings.json`: add (SiteId `0` keeps tracking off until production Matomo exists):
+`appsettings.json`: add (used by the dev and production servers; `SiteId: 0` in a server's
+`appsettings.Production.json` turns tracking off there):
 
 ```json
 "CritiqAnalytics": {
   "TrackerUrl": "https://analytics.critiqsolutions.com/",
-  "SiteId": 0
+  "SiteId": 2
 }
 ```
 
