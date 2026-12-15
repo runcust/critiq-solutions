@@ -204,7 +204,12 @@ jobs:
               $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 60 -MaximumRedirection 5
               if ($r.StatusCode -eq 200) { Write-Host "OK: $url"; exit 0 }
               Write-Host "Attempt ${i}: HTTP $($r.StatusCode)"
-            } catch { Write-Host "Attempt ${i}: $($_.Exception.Message)" }
+            } catch {
+              $title = ''
+              $body = $_.ErrorDetails.Message
+              if ($body -match '<title>([^<]+)</title>') { $title = " - $($Matches[1].Trim())" }
+              Write-Host "Attempt ${i}: $($_.Exception.Message)$title"
+            }
             Start-Sleep -Seconds 15
           }
           throw "$url did not answer 200 after deploy."
