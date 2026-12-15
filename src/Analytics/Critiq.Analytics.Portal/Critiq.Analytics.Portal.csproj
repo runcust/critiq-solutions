@@ -2,6 +2,10 @@
   <!-- CRITIQ Insights: branded analytics dashboard and client report review workflow. -->
   <PropertyGroup>
     <UserSecretsId>critiq-analytics-portal</UserSecretsId>
+    <!-- SmarterASP puts subdomain sites in one shared app pool, and IIS allows only one in-process
+         ASP.NET Core app per pool (others fail with HTTP 500.35). Out-of-process runs the app in its
+         own dotnet process, so it works in the shared pool alongside the other sites. -->
+    <AspNetCoreHostingModel>OutOfProcess</AspNetCoreHostingModel>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
