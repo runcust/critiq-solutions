@@ -208,3 +208,26 @@ jobs:
             Start-Sleep -Seconds 15
           }
           throw "$url did not answer 200 after deploy."
+
+      - name: Show the newest startup log (when the check fails)
+        if: failure() && steps.webdeploy.outcome == 'success'
+        shell: pwsh
+        env:
+          MSDEPLOY: ${{ steps.msdeploy.outputs.exe }}
+          WD_SERVER: ${{ secrets[format('{0}_WEBDEPLOY_SERVER', inputs.prefix)] }}
+          WD_SITE: ${{ secrets[format('{0}_WEBDEPLOY_SITE', inputs.prefix)] }}
+          WD_USER: ${{ secrets[format('{0}_WEBDEPLOY_USERNAME', inputs.prefix)] }}
+          WD_PASS: ${{ secrets[format('{0}_WEBDEPLOY_PASSWORD', inputs.prefix)] }}
+        run: |
+          $local = Join-Path $env:RUNNER_TEMP 'server-logs'
+          New-Item -ItemType Directory -Force $local | Out-Null
+          $src = "contentPath=$env:WD_SITE/App_Data/logs,computerName=https://${env:WD_SERVER}:8172/msdeploy.axd?site=$env:WD_SITE,userName=$env:WD_USER,password=$env:WD_PASS,authType=Basic"
+          & $env:MSDEPLOY -verb:sync "-source:$src" "-dest:contentPath=$local" -allowUntrusted | Out-Null
+          $latest = Get-ChildItem $local -Filter 'stdout*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $latest) {
+            Write-Host 'No stdout logs on the server. Re-run this workflow with "stdout-log" ticked to capture the startup error.'
+            exit 0
+          }
+          Write-Host "::group::$($latest.Name) (last 80 lines)"
+          Get-Content $latest.FullName -Tail 80
+          Write-Host '::endgroup::'
