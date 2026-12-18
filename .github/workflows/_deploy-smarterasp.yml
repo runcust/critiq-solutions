@@ -42,6 +42,10 @@ on:
         description: Turn on stdout logging to App_Data\logs (for diagnosing startup failures)
         type: boolean
         default: false
+      extra-settings:
+        description: KEY=VALUE lines added after <PREFIX>_APP_SETTINGS for this run only
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -68,11 +72,12 @@ jobs:
           APP_SETTINGS: ${{ secrets[format('{0}_APP_SETTINGS', inputs.prefix)] }}
           ASPNETCORE_ENV: ${{ inputs.aspnetcore-environment }}
           STDOUT_LOG: ${{ inputs.stdout-log }}
+          EXTRA_SETTINGS: ${{ inputs.extra-settings }}
         run: >
           ./deploy/smarterasp/scripts/Set-WebConfigEnvironment.ps1
           -WebConfig site/web.config
           -AspNetCoreEnvironment $env:ASPNETCORE_ENV
-          -Settings "$env:APP_SETTINGS"
+          -Settings ("$env:APP_SETTINGS" + "`n" + "$env:EXTRA_SETTINGS")
           -StdoutLog:($env:STDOUT_LOG -eq 'true')
 
       - name: Pick the upload method

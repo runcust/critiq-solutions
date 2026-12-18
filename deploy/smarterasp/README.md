@@ -101,6 +101,15 @@ Run workflow**). Settings changed by hand in the server's `web.config` are overw
 To roll back, re-run the deploy job of the previous release's workflow run, or publish a release
 from the earlier tag.
 
+### Lost admin password
+
+The `Seed__AdminEmail` account is created only once, so changing `Seed__AdminPassword` later does nothing by itself. To get back in:
+
+1. Make sure the environment's `INSIGHTS_APP_SETTINGS` has `Seed__AdminEmail` and the `Seed__AdminPassword` you want (at least 12 characters).
+2. Actions → **Deploy Insights** → **Run workflow**, pick the environment and tick **reset-admin-password**.
+
+That run sets the password, clears any lockout and makes sure the account is an admin. The flag lives only in that deploy's `web.config`, so the next deploy removes it.
+
 ### Publishing by hand
 
 If GitHub Actions is unavailable:

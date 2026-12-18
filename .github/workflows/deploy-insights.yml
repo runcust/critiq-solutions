@@ -28,6 +28,10 @@ on:
         description: Turn on stdout logging (App_Data\logs) to diagnose a site that won't start
         type: boolean
         default: false
+      reset-admin-password:
+        description: Reset the Seed__AdminEmail account's password to Seed__AdminPassword (and unlock it)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -70,6 +74,7 @@ jobs:
       artifact: insights-site
       health-path: /Account/Login
       stdout-log: ${{ inputs.stdout-log == true }}
+      extra-settings: ${{ inputs.reset-admin-password == true && 'Seed__ResetAdminPassword=true' || '' }}
     secrets: inherit
 
   production:
@@ -86,4 +91,5 @@ jobs:
       artifact: insights-site
       health-path: /Account/Login
       stdout-log: ${{ inputs.stdout-log == true }}
+      extra-settings: ${{ inputs.reset-admin-password == true && 'Seed__ResetAdminPassword=true' || '' }}
     secrets: inherit
