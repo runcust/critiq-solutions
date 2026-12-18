@@ -23,9 +23,16 @@ public sealed class ClientSite
     public int MatomoSiteId { get; set; }
 
     /// <summary>Comma- or semicolon-separated client addresses that receive approved reports.</summary>
+    /// <remarks>Optional. Model binding turns an empty form field into null, so null is stored as "".</remarks>
     [StringLength(1000)]
     [Display(Name = "Client report recipients")]
-    public string ReportRecipients { get; set; } = string.Empty;
+    public string ReportRecipients
+    {
+        get => _reportRecipients;
+        set => _reportRecipients = value ?? string.Empty;
+    }
+
+    private string _reportRecipients = string.Empty;
 
     /// <summary>When true, a draft for the previous month is created automatically on the 1st.</summary>
     [Display(Name = "Create a monthly draft automatically")]
